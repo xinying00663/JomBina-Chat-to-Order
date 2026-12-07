@@ -40,7 +40,7 @@ Apple iOS design language: SF Pro system font, #007AFF accent, frosted-glass top
 
 ## Not built (honest list)
 - No WhatsApp/Telegram integration — the seller types what the customer said (or records a voice note).
-- App data is stored as one shared state document in Supabase. Browser `localStorage` remains a local cache; seller settings and the access code stay on each device.
+- App data is stored as one shared JSON document in Supabase. Browser `localStorage` remains a local cache; seller settings and the access code stay on each device. Use one editing device at a time; conflict resolution for simultaneous or stale-device edits is not implemented.
 - This is a single-seller shared workspace, not a multi-account database. Anyone with the shared access code can access the app data.
 - Speech-to-text needs a Whisper-compatible API key (see Deploy).
 
@@ -54,7 +54,7 @@ SUPABASE_URL=https://YOUR_PROJECT.supabase.co
 SUPABASE_SERVICE_ROLE_KEY=...     # server-side only; never use the anon key here
 ACCESS_CODE=...                   # shared code required by the data API
 ```
-On first successful connection, if the Supabase table is empty, the app imports the current browser's saved orders, chats, prices and habits. Later connections load the database state. Keep the original browser data until the header confirms the cloud database is connected. The access code is shared by the app's users; it is not individual user authentication.
+On first successful connection, if the Supabase table is empty, the app imports the current browser's saved orders, chats, prices and habits. Connect from the browser that has the existing data first; later connections load the database state. Keep the original browser data until the header confirms the cloud database is connected. Every user enters the same access code on the welcome screen or Seller login. It is shared access, not individual user authentication.
 
 AI and speech-to-text keys also go in `.env`:
 ```

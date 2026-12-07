@@ -255,8 +255,29 @@ later('data api: imports only into an empty row and updates existing state', fun
       return dataHandler(dataReq('PUT', { data: { orders: [] } }, 'secret'), update).then(function () {
         assert.strictEqual(update.statusCode, 200);
         assert.strictEqual(calls[2].options.method, 'PATCH');
-        assert.deepStrictEqual(JSON.parse(calls[2].options.body), { data: { orders: [] }, updated_at: JSON.parse(calls[2].options.body).updated_at });
+        var updateBody = JSON.parse(calls[2].options.body);
+        assert.deepStrictEqual(updateBody.data, { orders: [] });
+        assert.ok(!isNaN(Date.parse(updateBody.updated_at)));
       });
+    });
+  });
+});
+later('data api: first-time import never overwrites an existing database row', function () {
+  return withDataEnv({
+    ACCESS_CODE: 'secret',
+    SUPABASE_URL: 'https://db.example.test',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-key'
+  }, function () {
+    var calls = 0, existing = { orders: [{ id: 'cloud' }] }, r = fakeRes();
+    global.fetch = function () {
+      calls++;
+      return Promise.resolve(fakeFetchResponse(200, [{ data: existing }]));
+    };
+    return dataHandler(dataReq('POST', { data: { orders: [{ id: 'local' }] } }, 'secret'), r).then(function () {
+      assert.strictEqual(r.statusCode, 200);
+      assert.strictEqual(calls, 1);
+      assert.strictEqual(r.body.created, false);
+      assert.deepStrictEqual(r.body.data, existing);
     });
   });
 });

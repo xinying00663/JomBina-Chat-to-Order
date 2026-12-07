@@ -755,6 +755,7 @@ function viewWho() {
   }).join('');
   return '<section class="card"><h2>' + t('whoTitle') + '</h2><div class="mini">' + t('whoHelp') + '</div>' +
     (rows ? '<div class="chat-list-rows">' + rows + '</div>' : '<p class="mut">' + esc(t('noCustomersYet')) + '</p>') +
+    '<label class="lbl">' + t('adminCode') + '</label><input type="password" id="sharedCode" autocomplete="current-password" value="' + esc(S.settings.code || '') + '">' +
     '<div class="add-row"><input id="newWho" placeholder="' + esc(t('whoPh')) + '" aria-label="' + esc(t('whoPh')) + '">' +
     '<button class="btn primary" data-act="newWho">' + t('whoBtn') + '</button></div>' +
     '</section>' +
@@ -1252,8 +1253,24 @@ document.addEventListener('click', function (e) {
   else if (a === 'openChat') { S.chat.openId = b.dataset.id; S.chat.input = ''; render(); var inp2 = $('chatInput'); if (inp2) inp2.focus(); }
   else if (a === 'closeChat') { S.chat.openId = null; render(); }
   else if (a === 'delChat') { if (confirm(t('chatConfirmDel'))) { delete S.chat.sessions[S.chat.openId]; S.chat.openId = null; store(LS.chats, S.chat.sessions); render(); } }
-  else if (a === 'pickWho') { S.who = b.dataset.n; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); render(); }
-  else if (a === 'newWho') { var wn = ($('newWho') && $('newWho').value || '').trim(); if (!wn) return; if ((S.customerMode || []).indexOf(wn) < 0) { S.customerMode.push(wn); store(LS.customers, S.customerMode); } S.who = wn; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); chatNewSession(wn); render(); }
+  else if (a === 'pickWho') {
+    var codeOnWelcome = ($('sharedCode') && $('sharedCode').value || '').trim();
+    if (codeOnWelcome) { S.settings.code = codeOnWelcome; store(LS.settings, S.settings); }
+    S.who = b.dataset.n; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); render();
+    if (!DB.ready) bootData();
+  }
+  else if (a === 'newWho') {
+    var wn = ($('newWho') && $('newWho').value || '').trim();
+    if (!wn) return;
+    var customerCode = ($('sharedCode') && $('sharedCode').value || '').trim();
+    if (customerCode) { S.settings.code = customerCode; store(LS.settings, S.settings); }
+    var beginCustomer = function () {
+      if ((S.customerMode || []).indexOf(wn) < 0) { S.customerMode.push(wn); store(LS.customers, S.customerMode); }
+      S.who = wn; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); chatNewSession(wn); render();
+    };
+    if (DB.ready) beginCustomer();
+    else bootData().then(beginCustomer);
+  }
   else if (a === 'adminGate') { S.tab = 'adminGate'; S.error = ''; render(); }
   else if (a === 'backToWho') { S.tab = 'chat'; S.error = ''; S.role = null; store(LS.role, null); render(); }
   else if (a === 'adminLogin') {
@@ -1263,7 +1280,7 @@ document.addEventListener('click', function (e) {
     if (!want || got === want) {
       if (got) { S.settings.code = got; store(LS.settings, S.settings); }
       S.role = 'admin'; S.tab = 'chat'; S.error = ''; store(LS.role, 'admin'); render();
-      bootData();
+      if (!DB.ready) bootData();
     }
     else { S.error = t('wrongCode'); render(); }
   }
