@@ -13,6 +13,7 @@ try {
 } catch (e) { /* no .env */ }
 
 var routes = {
+  '/api/data': require('./api/data.js'),
   '/api/parse': require('./api/parse.js'),
   '/api/transcribe': require('./api/transcribe.js')
 };

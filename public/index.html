@@ -223,6 +223,7 @@
 <header>
   <h1>🍎 Kira Buah</h1>
   <div id="roleBadge"></div>
+  <div id="dbStatus" class="mini" role="status" aria-live="polite"></div>
 </header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -380,8 +381,17 @@ zh: {
 
 /* ---------------- state + storage ---------------- */
 var LS = { orders:'kb_orders', prices:'kb_prices', ok:'kb_prices_ok', settings:'kb_settings', habits:'kb_habits', chats:'kb_chats', customers:'kb_customers', role:'kb_role', who:'kb_who' };
+var DB_KEYS = [LS.orders, LS.prices, LS.ok, LS.habits, LS.chats, LS.customers];
+var DB = { ready: false, saving: false, dirty: false, timer: null, version: 0, loading: null };
 function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+function writeLocal(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch (e) { return false; }
+}
+function store(k, v) {
+  writeLocal(k, v);
+  if (DB.ready && DB_KEYS.indexOf(k) >= 0) scheduleDataSave();
+}
 
 var S = {
   role: load(LS.role, null),           // 'admin' | 'customer' | null (ask on first open)
@@ -397,6 +407,117 @@ var S = {
   chat: { openId: null, sessions: load(LS.chats, {}), input: '', pending: null },
   settings: load(LS.settings, { lang: 'en', code: '' })
 };
+
+function dataSnapshot() {
+  return {
+    orders: S.orders,
+    prices: S.priceList,
+    priceOk: S.priceOk,
+    habits: S.habits,
+    chats: S.chat.sessions,
+    customers: S.customerMode
+  };
+}
+function applyData(data) {
+  if (!data || !Array.isArray(data.orders) || !Array.isArray(data.prices) ||
+      typeof data.priceOk !== 'boolean' || !data.habits || typeof data.habits !== 'object' ||
+      Array.isArray(data.habits) || !data.chats || typeof data.chats !== 'object' ||
+      Array.isArray(data.chats) || !Array.isArray(data.customers)) {
+    throw new Error('Invalid database data');
+  }
+  S.orders = data.orders;
+  S.priceList = data.prices;
+  S.priceOk = data.priceOk;
+  S.habits = data.habits;
+  S.chat.sessions = data.chats;
+  S.customerMode = data.customers;
+  writeLocal(LS.orders, S.orders);
+  writeLocal(LS.prices, S.priceList);
+  writeLocal(LS.ok, S.priceOk);
+  writeLocal(LS.habits, S.habits);
+  writeLocal(LS.chats, S.chat.sessions);
+  writeLocal(LS.customers, S.customerMode);
+}
+function setDataStatus(message, failed) {
+  var el = $('dbStatus');
+  if (!el) return;
+  el.textContent = message;
+  if (failed) {
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn small';
+    retry.dataset.act = 'dbRetry';
+    retry.textContent = 'Retry';
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(retry);
+  }
+}
+function dbFailureMessage(status) {
+  if (status === 401) return 'Database access denied. Enter the server access code in Seller login or Settings.';
+  if (status === 503) return 'Database not configured. Set Supabase environment variables and run supabase/schema.sql.';
+  return 'Database sync failed. Check your connection and retry.';
+}
+function dataRequest(method, data) {
+  var options = {
+    method: method,
+    headers: { 'x-access-code': S.settings.code || '' }
+  };
+  if (data) {
+    options.headers['content-type'] = 'application/json';
+    options.body = JSON.stringify({ data: data });
+  }
+  return fetch('/api/data', options).then(function (r) {
+    if (!r.ok) {
+      var err = new Error('Database request failed');
+      err.status = r.status;
+      throw err;
+    }
+    return r.json();
+  });
+}
+function bootData() {
+  if (DB.loading) return DB.loading;
+  DB.ready = false;
+  setDataStatus('Connecting to database…', false);
+  DB.loading = dataRequest('GET').then(function (result) {
+    if (result.data !== null) return result.data;
+    return dataRequest('POST', dataSnapshot()).then(function (created) { return created.data; });
+  }).then(function (data) {
+    applyData(data);
+    DB.ready = true;
+    setDataStatus('Cloud database connected', false);
+    render();
+  }).catch(function (e) {
+    DB.ready = false;
+    setDataStatus(dbFailureMessage(e.status), true);
+    render();
+  }).then(function () {
+    DB.loading = null;
+  });
+  return DB.loading;
+}
+function scheduleDataSave() {
+  DB.version++;
+  DB.dirty = true;
+  if (DB.timer) clearTimeout(DB.timer);
+  DB.timer = setTimeout(flushDataSave, 500);
+}
+function flushDataSave() {
+  DB.timer = null;
+  if (!DB.ready || DB.saving || !DB.dirty) return;
+  DB.saving = true;
+  DB.dirty = false;
+  var version = DB.version;
+  setDataStatus('Saving to cloud database…', false);
+  dataRequest('PUT', dataSnapshot()).then(function () {
+    if (version === DB.version) setDataStatus('Cloud database connected', false);
+  }).catch(function (e) {
+    setDataStatus(dbFailureMessage(e.status), true);
+  }).then(function () {
+    DB.saving = false;
+    if (DB.dirty) scheduleDataSave();
+  });
+}
 
 function t(k, p) {
   var d = T[S.settings.lang] || T.en;
@@ -1139,9 +1260,14 @@ document.addEventListener('click', function (e) {
     var want = S.settings.code || '';
     var got = ($('adminCode') && $('adminCode').value || '').trim();
     // seller mode with no code set is allowed on a trusted device (first-time setup)
-    if (!want || got === want) { S.role = 'admin'; S.tab = 'chat'; S.error = ''; store(LS.role, 'admin'); render(); }
+    if (!want || got === want) {
+      if (got) { S.settings.code = got; store(LS.settings, S.settings); }
+      S.role = 'admin'; S.tab = 'chat'; S.error = ''; store(LS.role, 'admin'); render();
+      bootData();
+    }
     else { S.error = t('wrongCode'); render(); }
   }
+  else if (a === 'dbRetry') bootData();
   else if (a === 'exitAdmin') { S.role = null; S.tab = 'chat'; store(LS.role, null); render(); }
   else if (a === 'switchWho') { S.role = null; S.tab = 'chat'; store(LS.role, null); render(); }
   else if (a === 'chatSend') chatSend();
@@ -1208,6 +1334,7 @@ document.addEventListener('input', function (e) {
 
 document.addEventListener('change', function (e) {
   var el = e.target, d = S.draft, i = +el.dataset.i;
+  if (el.id === 'code') { bootData(); return; }
   if (el.id === 'recv') { S.receivedOn = el.value; return; }
   if (el.id === 'sumdate') { S.sumDate = el.value; render(); return; }
   if (el.dataset.actChange === 'replylang') { S.replyLang = el.value; render(); return; } // legacy, kept harmless
@@ -1225,6 +1352,7 @@ document.addEventListener('change', function (e) {
 });
 
 render();
+bootData();
 if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () { /* optional */ }); }
 })();
 </script>

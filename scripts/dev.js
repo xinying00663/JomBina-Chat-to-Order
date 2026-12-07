@@ -16,6 +16,7 @@ try {
 } catch (e) { /* no .env file: AI calls will say "not set up", manual mode still works */ }
 
 var handlers = {
+  '/api/data': require('../api/data.js'),
   '/api/parse': require('../api/parse.js'),
   '/api/transcribe': require('../api/transcribe.js')
 };

@@ -174,6 +174,93 @@ var req = function (body, headers) { return { method: 'POST', headers: headers |
 var chain = Promise.resolve();
 function later(name, fn) { chain = chain.then(function () { return test(name, fn); }); }
 
+var dataHandler = require('../api/data.js');
+var dataEnvKeys = ['ACCESS_CODE', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
+function withDataEnv(env, fn) {
+  var saved = {};
+  dataEnvKeys.forEach(function (k) { saved[k] = process.env[k]; delete process.env[k]; });
+  Object.keys(env).forEach(function (k) { process.env[k] = env[k]; });
+  return Promise.resolve(fn()).then(function () { restore(); }, function (e) { restore(); throw e; });
+  function restore() {
+    dataEnvKeys.forEach(function (k) {
+      if (saved[k] === undefined) delete process.env[k];
+      else process.env[k] = saved[k];
+    });
+    global.fetch = realFetch;
+  }
+}
+function dataReq(method, body, code) {
+  return { method: method, headers: { 'x-access-code': code || '' }, body: body };
+}
+function fakeFetchResponse(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status: status,
+    json: function () { return Promise.resolve(body); }
+  };
+}
+
+later('data api: requires database config and valid access code', function () {
+  return withDataEnv({}, function () {
+    var r1 = fakeRes(), r2 = fakeRes();
+    return dataHandler(dataReq('GET'), r1).then(function () {
+      assert.strictEqual(r1.statusCode, 503);
+      process.env.ACCESS_CODE = 'secret';
+      process.env.SUPABASE_URL = 'https://db.example.test';
+      process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-key';
+      return dataHandler(dataReq('GET', null, 'wrong'), r2);
+    }).then(function () {
+      assert.strictEqual(r2.statusCode, 401);
+    });
+  });
+});
+later('data api: reads state and keeps Supabase service key server-side', function () {
+  return withDataEnv({
+    ACCESS_CODE: 'secret',
+    SUPABASE_URL: 'https://db.example.test/',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-key'
+  }, function () {
+    var seen, r = fakeRes();
+    global.fetch = function (url, options) {
+      seen = { url: url, options: options };
+      return Promise.resolve(fakeFetchResponse(200, [{ data: { orders: [] } }]));
+    };
+    return dataHandler(dataReq('GET', null, 'secret'), r).then(function () {
+      assert.strictEqual(r.statusCode, 200);
+      assert.deepStrictEqual(r.body.data, { orders: [] });
+      assert.strictEqual(seen.url, 'https://db.example.test/rest/v1/kb_app_state?id=eq.main&select=data');
+      assert.strictEqual(seen.options.headers.apikey, 'service-key');
+      assert.strictEqual(seen.options.headers.authorization, 'Bearer service-key');
+    });
+  });
+});
+later('data api: imports only into an empty row and updates existing state', function () {
+  return withDataEnv({
+    ACCESS_CODE: 'secret',
+    SUPABASE_URL: 'https://db.example.test',
+    SUPABASE_SERVICE_ROLE_KEY: 'service-key'
+  }, function () {
+    var calls = [], r = fakeRes(), imported = { orders: [{ id: 'legacy' }] };
+    global.fetch = function (url, options) {
+      calls.push({ url: url, options: options });
+      if (calls.length === 1) return Promise.resolve(fakeFetchResponse(200, []));
+      if (calls.length === 2) return Promise.resolve(fakeFetchResponse(201, null));
+      return Promise.resolve(fakeFetchResponse(204, null));
+    };
+    return dataHandler(dataReq('POST', { data: imported }, 'secret'), r).then(function () {
+      assert.strictEqual(r.statusCode, 200);
+      assert.strictEqual(r.body.created, true);
+      assert.deepStrictEqual(JSON.parse(calls[1].options.body), { id: 'main', data: imported });
+      var update = fakeRes();
+      return dataHandler(dataReq('PUT', { data: { orders: [] } }, 'secret'), update).then(function () {
+        assert.strictEqual(update.statusCode, 200);
+        assert.strictEqual(calls[2].options.method, 'PATCH');
+        assert.deepStrictEqual(JSON.parse(calls[2].options.body), { data: { orders: [] }, updated_at: JSON.parse(calls[2].options.body).updated_at });
+      });
+    });
+  });
+});
+
 later('api: 503 when no AI is configured', function () {
   return withEnv({}, function () { var r = fakeRes(); return handler(req({ message: 'hi' }), r).then(function () { assert.strictEqual(r.statusCode, 503); }); });
 });

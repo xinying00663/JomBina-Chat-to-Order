@@ -18,7 +18,7 @@ Built for one real seller: a fruit wholesaler in Malaysia.
 - **Conversation memory**: the last ~12 turns are sent with every message, so short follow-ups ("green", "ringgit", "esok") resolve in context — the full order is carried forward and answered questions are never re-asked.
 - **Order state tracker** (code, not AI — `order-state.js`, shared by app and tests): a structured state per chat (`customer_name`, `phone`, `fruits[]` with name/qty/unit/amount, `delivery_locations`, `fulfilment`, `pickup_day/time`). After every AI round the new info is merged **in code**: corrections overwrite ("change the red apples to 3kg"), additions append, nothing resets until the order is saved.
 - **Missing-information tracker** (`missingInfo`): checks what is still genuinely needed (qty? unit? fulfilment? day/time?) and the chat asks all of it in one natural message.
-- **Customer habit memory**: every saved order records which unit each customer used per fruit. Next time "2 apple" from a customer who always buys cartons is understood as cartons — still flagged for confirmation, never silently guessed. Stored in `localStorage` (`kb_habits`).
+- **Customer habit memory**: every saved order records which unit each customer used per fruit. Next time "2 apple" from a customer who always buys cartons is understood as cartons — still flagged for confirmation, never silently guessed. Stored with the app data in Supabase and cached in the browser.
 - **Varieties are separate products**: "red apple" and "green apple" are two items; a generic "apple RM10" with several varieties on the price list triggers "Which apple?" — the answer renames the item, no duplicates.
 - **Money vs quantity orders**: "apple RM10" is a complete order (no unit questions, amount is enough); "2kg apple" needs a unit if unclear. Displayed accordingly: RM items show the amount, quantity items show qty + unit.
 
@@ -40,14 +40,23 @@ Apple iOS design language: SF Pro system font, #007AFF accent, frosted-glass top
 
 ## Not built (honest list)
 - No WhatsApp/Telegram integration — the seller types what the customer said (or records a voice note).
-- Orders, chats, habits and price lists live in the browser's `localStorage` — one device only.
+- App data is stored as one shared state document in Supabase. Browser `localStorage` remains a local cache; seller settings and the access code stay on each device.
+- This is a single-seller shared workspace, not a multi-account database. Anyone with the shared access code can access the app data.
 - Speech-to-text needs a Whisper-compatible API key (see Deploy).
 
 ## Run locally
 ```
 node scripts/dev.js               # start at http://localhost:3000 (reads .env, no login needed)
 ```
-Keys go in a `.env` file (git-ignored):
+Create a Supabase project, run [`supabase/schema.sql`](./supabase/schema.sql) in its SQL Editor, then add these values to `.env` (git-ignored):
+```
+SUPABASE_URL=https://YOUR_PROJECT.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=...     # server-side only; never use the anon key here
+ACCESS_CODE=...                   # shared code required by the data API
+```
+On first successful connection, if the Supabase table is empty, the app imports the current browser's saved orders, chats, prices and habits. Later connections load the database state. Keep the original browser data until the header confirms the cloud database is connected. The access code is shared by the app's users; it is not individual user authentication.
+
+AI and speech-to-text keys also go in `.env`:
 ```
 ANTHROPIC_BASE_URL=...            # e.g. https://api.ilmu.ai/anthropic
 ANTHROPIC_API_KEY=...
@@ -59,14 +68,17 @@ WHISPER_MODEL=whisper-large-v3
 
 ## Deploy (Vercel, about 10 minutes)
 1. Push this folder to a GitHub repo, then import it at vercel.com (framework: **Other**, no build command).
-2. In Project > Settings > Environment Variables add the same keys as `.env`:
-   - `ACCESS_CODE` = any short code (stops strangers using your AI credit)
+2. Create a Supabase project and run [`supabase/schema.sql`](./supabase/schema.sql) in its SQL Editor.
+3. In Project > Settings > Environment Variables add:
+   - `SUPABASE_URL` = your Supabase project URL
+   - `SUPABASE_SERVICE_ROLE_KEY` = the project service-role key (**server-side only; never add it to frontend code**)
+   - `ACCESS_CODE` = a shared access code for the app
    - AI, pick ONE:
      - ILMUcode / any OpenAI-compatible API: `AI_API_URL`, `AI_API_KEY`, `AI_MODEL`
      - or Anthropic: `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`)
    - Voice transcription, optional: `WHISPER_API_URL` (e.g. Groq free tier `https://api.groq.com/openai/v1/audio/transcriptions`), optional `WHISPER_API_KEY` (defaults to `AI_API_KEY`) and `WHISPER_MODEL` (default `whisper-1`)
-3. Redeploy. Open the link on the phone, go to the **Prices** tab, enter the access code, set real prices, tap "My prices are correct".
-4. On the phone: browser menu > Add to Home screen.
+4. Redeploy. Open the app and enter the shared access code at Seller login (or in Settings). On the first connection, the app imports local data only if the database is empty. Set real prices in the **Prices** tab and tap "My prices are correct".
+5. On the phone: browser menu > Add to Home screen.
 
 ## Develop
 ```
@@ -80,6 +92,8 @@ npx vercel dev                    # alternative: real Vercel CLI (requires login
 - `public/index.html` the UI (iOS-style, EN / BM / 中文, light + dark)
 - `public/lib.js` dates, price maths, totals, replies (tested)
 - `public/order-state.js` the order-state merge + missing-info tracker (shared with tests)
+- `api/data.js` guarded Supabase read, first-time import and state update endpoint
+- `supabase/schema.sql` the Supabase state table
 - `api/parse.js` the AI call (conversation history + order state), `prompt/system_prompt.txt` the extraction prompt
 - `api/transcribe.js` mic recording → speech-to-text (Whisper-compatible)
 - `scripts/dev.js` local dev server; `scripts/build-prompt.js` prompt compiler
