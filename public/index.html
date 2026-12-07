@@ -744,7 +744,7 @@ function renderChrome() {
 function render() {
   var h;
   if (!S.role) h = S.tab === 'adminGate' ? viewAdminGate() : viewWho();
-  else if (isCustomer()) h = S.tab === 'chat' ? viewCustomerChat(chatOpenSession() || chatNewSession(S.who)) : viewCustomer();
+  else if (isCustomer()) h = S.tab === 'chat' ? viewCustomerChat(chatNewSession(S.who)) : viewCustomer();
   else h = S.tab === 'chat' ? viewChat()
     : S.tab === 'list' ? viewList() : S.tab === 'sum' ? viewSum() : viewPrice();
   $('app').innerHTML = h;
@@ -876,15 +876,21 @@ function stateToParsed(st, lastParsed) {
   return p;
 }
 
+// The session to send from: admin picked a chat; customer always uses their own.
+function chatActiveSession() {
+  if (isCustomer()) return chatNewSession(S.who);
+  return chatOpenSession();
+}
+
 function chatSend() {
-  var sess = chatOpenSession();
+  var sess = chatActiveSession();
   var text = (S.chat.input || '').trim();
   if (!sess || !text || S.busy) return;
   chatParse(sess, text);
 }
 
 function chatAnswer(val) {
-  var sess = chatOpenSession();
+  var sess = chatActiveSession();
   if (!sess || !sess.pending || S.busy) return;
   chatParse(sess, val);
 }
@@ -897,7 +903,7 @@ function replyText(names, raw) {
 
 // Confirms the clarified order: records unit habits + saves as a real order.
 function chatConfirm() {
-  var sess = chatOpenSession();
+  var sess = chatActiveSession();
   var p = sess && sess.pending;
   if (!p || !p.parsed.items.length) return;
   var d = KB.buildDraft(p.parsed, S.priceList, S.receivedOn);
@@ -1063,7 +1069,7 @@ function transcribeBlob(blob) {
     S.voice.transcribing = false;
     var text = (j && j.text) || '';
     if (text) {
-      var sess = chatOpenSession();
+      var sess = chatActiveSession();
       if (sess) { chatParse(sess, text); return; }
       S.chat.input = (S.chat.input || '') + (S.chat.input ? '\n' : '') + text;
     }
