@@ -1107,6 +1107,22 @@ function saveDraft(fromChat) {
 
 function orderById(id) { return S.orders.filter(function (o) { return o.id === id; })[0]; }
 
+// After prices change, recompute every saved order that had missing totals.
+// Completed orders (paid or done) are left untouched — they are history.
+function recalcSavedOrders() {
+  var changed = false;
+  S.orders.forEach(function (o) {
+    if (o.incomplete && !o.paid && o.status === 'new') {
+      var items = o.items.map(function (it) { return KB.recomputeItem(KB.buildItem(it), S.priceList); });
+      var tot = KB.orderTotal(items, o.fee);
+      o.items = items.map(function (it) { return { fruit: it.fruit, qty: it.qty, unit: it.unit, amount_rm: it.amount_rm, ordered_by: it.ordered_by, total: it.total }; });
+      o.total = tot.total; o.incomplete = tot.incomplete;
+      changed = true;
+    }
+  });
+  if (changed) store(LS.orders, S.orders);
+}
+
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
   var a = b.dataset.act, i = +b.dataset.i, d = S.draft, o;
@@ -1149,7 +1165,11 @@ document.addEventListener('click', function (e) {
   else if (a === 'addfruit') { S.priceList.push({ name: '', aliases: [], unit: 'kg', prices: {}, available: true }); S.editPrice = S.priceList.length - 1; store(LS.prices, S.priceList); render(); var nm = document.querySelector('[data-p="name"][data-i="' + (S.priceList.length - 1) + '"]'); if (nm) nm.focus(); }
   else if (a === 'editfruit') { S.editPrice = i; render(); }
   else if (a === 'canceledit') { S.editPrice = null; render(); }
-  else if (a === 'savefruit') { S.editPrice = null; store(LS.prices, S.priceList); render(); toast(t('saved')); }
+  else if (a === 'savefruit') {
+    S.editPrice = null; store(LS.prices, S.priceList);
+    recalcSavedOrders(); // prices changed -> refresh totals of orders that were incomplete
+    render(); toast(t('saved'));
+  }
   else if (a === 'rmfruit') { S.priceList.splice(i, 1); if (S.editPrice === i) S.editPrice = null; store(LS.prices, S.priceList); render(); }
 });
 
