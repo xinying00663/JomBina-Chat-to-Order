@@ -249,7 +249,7 @@ en: {
   priceReply:'Price reply to send', replyLang:'Language', replyAuto:'Language auto-detected from the message', copy:'Copy', copied:'Copied ✓',
   noOrders:'No orders yet. Paste a message on the New tab.', paid:'Paid ✓', unpaid:'Not paid', st_new:'New', st_packed:'Packed', st_done:'Done',
   del:'Delete', confirmDel:'Delete this order?', lalaCopy:'Copy for Lalamove', today:'Today', tomorrow:'Tomorrow', open:'to do',
-  sumFor:'Orders for', ordersN:function(n){return n+(n===1?' order':' orders');}, expected:'Expected sales', prepare:'To prepare',
+  sumFor:'Orders for', sumHelp:'How much of each fruit to prepare for the day — all orders for that date combined.', ordersN:function(n){return n+(n===1?' order':' orders');}, expected:'Expected sales', prepare:'To prepare',
   unresolved:function(n){return n+' item(s) without a quantity';}, nothing:'Nothing for this day.',
   priceTitle:'Today\'s prices', priceHelp:'Update every morning. Leave a unit empty if you do not sell it that way. "Default unit" is used when a customer orders by RM.',
   sampleWarn:'These are SAMPLE prices. Change them to your real prices, then tap the button.', confirmPrices:'My prices are correct',
@@ -290,7 +290,7 @@ ms: {
   priceReply:'Balasan harga untuk dihantar', replyLang:'Bahasa', replyAuto:'Bahasa dikesan automatik dari mesej', copy:'Salin', copied:'Disalin ✓',
   noOrders:'Belum ada pesanan. Tampal mesej di tab Baru.', paid:'Dah bayar ✓', unpaid:'Belum bayar', st_new:'Baru', st_packed:'Dah pek', st_done:'Siap',
   del:'Padam', confirmDel:'Padam pesanan ini?', lalaCopy:'Salin untuk Lalamove', today:'Hari ini', tomorrow:'Esok', open:'perlu buat',
-  sumFor:'Pesanan untuk', ordersN:function(n){return n+' pesanan';}, expected:'Jangkaan jualan', prepare:'Perlu sediakan',
+  sumFor:'Pesanan untuk', sumHelp:'Berapa setiap buah perlu disediakan untuk hari itu — semua pesanan tarikh itu digabung.', ordersN:function(n){return n+' pesanan';}, expected:'Jangkaan jualan', prepare:'Perlu sediakan',
   unresolved:function(n){return n+' barang tiada kuantiti';}, nothing:'Tiada pesanan hari ini.',
   priceTitle:'Harga hari ini', priceHelp:'Kemas kini setiap pagi. Kosongkan unit yang tak dijual. "Unit biasa" digunakan bila pelanggan order ikut RM.',
   sampleWarn:'Ini harga CONTOH. Tukar kepada harga sebenar, kemudian tekan butang.', confirmPrices:'Harga saya betul',
@@ -331,7 +331,7 @@ zh: {
   priceReply:'要发送的价格回复', replyLang:'语言', replyAuto:'语言已根据消息自动识别', copy:'复制', copied:'已复制 ✓',
   noOrders:'还没有订单。到“新订单”粘贴消息。', paid:'已付款 ✓', unpaid:'未付款', st_new:'新', st_packed:'已打包', st_done:'完成',
   del:'删除', confirmDel:'删除这个订单？', lalaCopy:'复制给 Lalamove', today:'今天', tomorrow:'明天', open:'待处理',
-  sumFor:'订单日期', ordersN:function(n){return n+' 个订单';}, expected:'预计销售额', prepare:'需准备',
+  sumFor:'订单日期', sumHelp:'当天要准备的各种水果数量 — 该日期的所有订单合并计算。', ordersN:function(n){return n+' 个订单';}, expected:'预计销售额', prepare:'需准备',
   unresolved:function(n){return n+' 项没有数量';}, nothing:'这一天没有订单。',
   priceTitle:'今日价格', priceHelp:'每天早上更新。不卖的单位请留空。客户按金额下单时使用“默认单位”。',
   sampleWarn:'这些是示例价格。请改成真实价格，然后点按钮。', confirmPrices:'我的价格正确',
@@ -527,7 +527,7 @@ function viewList() {
 function viewSum() {
   var today = KB.todayKL(), tmr = KB.addDays(today, 1);
   var s = KB.summarize(S.orders, S.sumDate);
-  var h = '<section class="card"><h2>' + t('sumFor') + '</h2><input type="date" id="sumdate" value="' + esc(S.sumDate) + '">' +
+  var h = '<section class="card"><h2>' + t('sumFor') + '</h2><div class="mini">' + t('sumHelp') + '</div><input type="date" id="sumdate" style="margin-top:8px" value="' + esc(S.sumDate) + '">' +
     '<div class="chips" style="margin-top:8px"><button class="chip" data-act="sumday" data-d="' + today + '">' + t('today') + '</button>' +
     '<button class="chip" data-act="sumday" data-d="' + tmr + '">' + t('tomorrow') + '</button></div></section>';
   if (!s.orders) return h + '<section class="card muted">' + t('nothing') + '</section>';
