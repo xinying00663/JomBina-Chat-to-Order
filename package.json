@@ -1,0 +1,7 @@
+{
+  "name": "kira-buah",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WhatsApp fruit orders to a clean order list",
+  "scripts": { "test": "node test/run.js", "build:prompt": "node scripts/build-prompt.js" }
+}

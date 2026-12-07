@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Kira Buah</title>
+<style>
+  :root {
+    --accent:#007AFF; --accent-soft:rgba(0,122,255,.12);
+    --ink:#000; --ink2:#3C3C43; --mut:rgba(60,60,67,.6); --sep:rgba(60,60,67,.29);
+    --bg:#F2F2F7; --card:#FFFFFF; --fill:rgba(120,120,128,.12); --fill2:rgba(120,120,128,.08);
+    --green:#34C759; --red:#FF3B30; --orange:#FF9500; --glass:rgba(248,248,251,.82);
+    --radius:18px; --shadow:0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --accent:#0A84FF; --accent-soft:rgba(10,132,255,.18);
+      --ink:#fff; --ink2:rgba(235,235,245,.85); --mut:rgba(235,235,245,.6); --sep:rgba(84,84,88,.6);
+      --bg:#000; --card:#1C1C1E; --fill:rgba(120,120,128,.24); --fill2:rgba(120,120,128,.16);
+      --glass:rgba(22,22,24,.82); --shadow:0 1px 3px rgba(0,0,0,.5);
+    }
+    .bubble.me { background:#0A84FF !important; color:#fff !important; }
+    .bubble.ai { background:#2C2C2E !important; color:#fff !important; }
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans SC",sans-serif;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden; }
+  h1,h2,h3 { letter-spacing:-.02em; }
+  button, input, select, textarea { font-family:inherit; }
+  :focus-visible { outline:3px solid var(--accent); outline-offset:2px; border-radius:6px; }
+
+  /* ---------- header: large title, frosted ---------- */
+  header { position:sticky; top:0; z-index:5; background:var(--glass);
+    -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
+    border-bottom:.5px solid var(--sep);
+    padding:14px 20px calc(12px); padding-top:calc(14px + env(safe-area-inset-top)); }
+  header h1 { margin:0; font-size:30px; font-weight:800; }
+
+  /* ---------- layout ---------- */
+  main { padding:16px 20px calc(120px + env(safe-area-inset-bottom)); max-width:680px; margin:0 auto; }
+  @media (min-width:768px) {
+    main { padding-top:28px; max-width:760px; }
+    header h1 { font-size:34px; }
+  }
+  .card { background:var(--card); border:0; border-radius:var(--radius); padding:16px; margin-bottom:14px; box-shadow:var(--shadow); }
+  .card.muted { color:var(--mut); text-align:center; padding:32px 20px; }
+  .mut { color:var(--mut); font-size:15px; padding:8px 4px; }
+  h2 { margin:0 0 10px; font-size:22px; font-weight:700; } h3 { margin:0 0 8px; font-size:17px; font-weight:600; }
+  h3.day { margin:22px 4px 10px; color:var(--mut); font-size:15px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+  label.lbl { display:block; font-size:13px; color:var(--mut); margin:12px 0 5px; font-weight:500; }
+  input,select,textarea { width:100%; font-size:17px; padding:12px 14px; border:0; border-radius:12px;
+    background:var(--fill); color:var(--ink); min-height:48px; -webkit-appearance:none; appearance:none; }
+  select { background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
+  textarea { resize:vertical; min-height:120px; }
+  input::placeholder, textarea::placeholder { color:var(--mut); }
+
+  /* ---------- buttons: pill, press states ---------- */
+  .btn { display:flex; width:100%; align-items:center; justify-content:center; min-height:50px;
+    border-radius:25px; border:0; background:var(--fill); color:var(--accent);
+    font:inherit; font-size:17px; font-weight:600; margin-top:10px; padding:12px 20px;
+    transition:transform .2s ease-out, opacity .2s ease-out; }
+  .btn:active { transform:scale(.97); opacity:.8; }
+  .btn.primary { background:var(--accent); color:#fff; box-shadow:0 2px 8px var(--accent-soft); }
+  .btn:disabled { opacity:.45; }
+  .btn.small { min-height:44px; width:auto; padding:10px 16px; font-size:15px; margin:0; border-radius:22px; }
+  .btn.danger { color:var(--red); }
+  .paid-y { background:var(--green) !important; color:#fff !important; }
+
+  .row { display:flex; gap:10px; } .row > * { flex:1; min-width:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  .chip { border:0; background:var(--accent-soft); color:var(--accent); border-radius:22px;
+    padding:10px 16px; font:inherit; font-size:15px; font-weight:500; min-height:44px;
+    transition:transform .2s ease-out; }
+  .chip:active { transform:scale(.97); }
+  .chip.primary { background:var(--accent); color:#fff; font-weight:700; }
+
+  .err { background:rgba(255,59,48,.12); color:var(--red); border-radius:12px; padding:12px 14px; margin-top:10px; font-size:15px; }
+  .warn { background:rgba(255,149,0,.12); color:var(--orange); border-radius:12px; padding:10px 14px; margin-top:8px; font-size:15px; }
+  .warn ul { margin:4px 0 0; padding-left:18px; }
+
+  /* ---------- chat: WhatsApp feel on iOS surface ---------- */
+  .composer { display:flex; gap:8px; align-items:flex-end; margin-top:12px; }
+  .composer textarea { flex:1; min-width:0; min-height:48px; max-height:140px; border-radius:20px; }
+  .composer .btn { margin-top:0; min-height:48px; white-space:nowrap; flex:none; }
+  /* square icon-only buttons (mic) inside the composer row */
+  .btn.icon { width:48px; min-width:48px; padding:0; border-radius:24px; font-size:20px; }
+  /* add-customer row on the chat list */
+  .add-row { display:flex; gap:8px; margin-top:12px; }
+  .add-row input { flex:1; min-width:0; }
+  .add-row .btn { margin-top:0; min-height:48px; flex:none; min-width:118px; white-space:nowrap; }
+  .voice-status { color:var(--mut); font-size:13px; min-height:20px; margin-top:6px; }
+  .chat-log { margin-top:12px; max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px 0; }
+  .chat-row { display:flex; }
+  .chat-row.me { justify-content:flex-end; }
+  .chat-row.ai { justify-content:flex-start; }
+  .bubble { max-width:80%; padding:10px 14px; border-radius:18px; font-size:16px; line-height:1.4; white-space:pre-wrap;
+    transition:transform .2s ease-out; }
+  .bubble.me { background:#34C759; color:#fff; border-bottom-right-radius:6px; }
+  .bubble.ai { background:var(--fill); color:var(--ink); border-bottom-left-radius:6px; }
+  .chat-item { display:flex; gap:12px; align-items:center; padding:12px 8px; border-radius:14px; cursor:pointer;
+    transition:background .2s ease-out; min-height:60px; }
+  .chat-item:hover, .chat-item:active { background:var(--fill2); }
+  .chat-item.attention .avatar { box-shadow:0 0 0 2px var(--red); }
+  .avatar { width:48px; height:48px; border-radius:50%; background:var(--accent-soft); color:var(--accent);
+    font-weight:700; font-size:20px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .chat-item-body { flex:1; min-width:0; border-bottom:.5px solid var(--sep); padding-bottom:12px; }
+  .chat-item:last-child .chat-item-body { border-bottom:0; }
+  .chat-item-top { display:flex; justify-content:space-between; align-items:center; }
+  .chat-item-last { color:var(--mut); font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge { background:var(--red); color:#fff; border-radius:12px; min-width:20px; height:20px;
+    display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; padding:0 6px; }
+  .chat-head { display:flex; gap:10px; align-items:center; border-bottom:.5px solid var(--sep); padding-bottom:12px; }
+  .chat-head-name { flex:1; font-size:18px; font-weight:700; }
+  .chat-head .avatar { width:38px; height:38px; font-size:16px; }
+  .chat-list-rows { margin-top:8px; }
+  .chat-item.attention .avatar { box-shadow:0 0 0 2px var(--red); }
+  /* keyboard focus for chat rows */
+  .chat-item:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+
+  .item { border:0; border-radius:14px; padding:12px; margin-top:10px; background:var(--fill2); }
+  .item .tot { font-weight:700; text-align:right; margin-top:6px; }
+  .mini { font-size:13px; color:var(--mut); }
+  pre.reply { white-space:pre-wrap; background:var(--fill2); border-radius:14px; padding:14px; margin:10px 0; font:inherit; font-size:16px; }
+  .grand { font-size:24px; font-weight:800; text-align:right; margin-top:12px; letter-spacing:-.02em; }
+  .badge2 { display:inline-block; border-radius:9px; padding:3px 9px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent); }
+  .order .badge2 { display:inline-block; border-radius:9px; padding:3px 9px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent); }
+  .badge.lala { background:rgba(10,132,255,.14); color:#0A84FF; }
+  .badge.cl { background:rgba(191,90,242,.14); color:#BF5AF2; }
+  .badge.un { background:var(--fill); color:var(--mut); }
+  .chat-row .badge { margin-left:6px; }
+  .order.done { opacity:.5; }
+  .order .top { display:flex; justify-content:space-between; gap:8px; align-items:flex-start; }
+  .order .who { font-weight:700; font-size:17px; }
+  .order .lines { margin:12px 0 4px; display:flex; flex-direction:column; }
+  .order .line { display:flex; align-items:baseline; gap:10px; padding:9px 0; border-bottom:.5px solid var(--sep); min-height:44px; }
+  .order .line:last-child { border-bottom:0; }
+  .order .line-name { font-weight:600; flex:1; min-width:0; }
+  .order .line-qty { color:var(--ink2); font-size:15px; white-space:nowrap; }
+  .order .line-total { font-weight:700; min-width:76px; text-align:right; white-space:nowrap; }
+  .order ul { margin:10px 0; padding-left:20px; } .order li { margin:3px 0; }
+  .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  table { width:100%; border-collapse:collapse; } td { padding:12px 4px; border-bottom:.5px solid var(--sep); font-size:17px; } td.n { text-align:right; font-weight:700; }
+  .pgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px; }
+  .pgrid label { font-size:12px; color:var(--mut); } .pgrid input { padding:10px; min-height:44px; font-size:16px; }
+
+  /* ---------- tab bar: frosted, floating pills on desktop sidebar ---------- */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex;
+    background:var(--glass); -webkit-backdrop-filter:blur(20px) saturate(180%); backdrop-filter:blur(20px) saturate(180%);
+    border-top:.5px solid var(--sep); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; border:0; background:transparent; font:inherit; font-size:12px; padding:10px 2px;
+    color:var(--mut); min-height:56px; transition:transform .2s ease-out; }
+  nav button:active { transform:scale(.95); }
+  nav button .ic { display:block; font-size:24px; margin-bottom:2px; }
+  nav button.on { color:var(--accent); font-weight:700; }
+  @media (min-width:768px) {
+    header { padding-left:calc(232px + env(safe-area-inset-left)); }
+  }
+  @media (min-width:768px) {
+    nav { left:0; right:auto; top:0; bottom:0; width:220px; flex-direction:column;
+      border-top:0; border-right:.5px solid var(--sep); padding:calc(24px + env(safe-area-inset-top)) 12px 24px; justify-content:flex-start; gap:6px; }
+    nav button { flex:none; text-align:left; padding:14px 16px; border-radius:14px; font-size:16px; min-height:48px; }
+    nav button .ic { display:inline; margin-right:10px; font-size:20px; }
+    nav button.on { background:var(--accent-soft); }
+    main { margin-left:220px; max-width:760px; }
+  }
+  @media (min-width:1280px) { main { max-width:820px; } }
+
+  #toast { position:fixed; left:50%; bottom:calc(100px + env(safe-area-inset-bottom)); transform:translateX(-50%);
+    background:var(--ink); color:var(--bg); padding:12px 20px; border-radius:24px; font-size:15px; font-weight:500;
+    opacity:0; transition:opacity .25s ease-out, transform .25s ease-out; pointer-events:none; z-index:9;
+    max-width:86vw; }
+  #toast.show { opacity:.95; }
+  @media (min-width:768px) { #toast { bottom:32px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍎 Kira Buah</h1>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast"></div>
+
+<script src="lib.js"></script>
+<script src="order-state.js"></script>
+<script>
+(function () {
+'use strict';
+var KB = window.KB;
+var OS = window.OrderState;
+
+/* ---------------- translations ---------------- */
+var T = {
+en: {
+  tabChat:'Chats', tabList:'Orders', tabSum:'Summary', tabPrice:'Prices',
+  chatTitle:'Chats', chatNewCustomer:'New customer', chatCustomerPh:'Customer name', chatEmpty:'This is a new chat. Type a message like the customer would on WhatsApp. The AI replies and asks when unclear.',
+  chatAddPh:'Customer name (e.g. Ali Bukit Jalil)', chatAddBtn:'Start chat', chatNoCustomers:'No chats yet. Add a customer above.',
+  chatBack:'← Chats', chatDelete:'Delete chat', chatConfirmDel:'Delete this chat and its messages?',
+  chatPh:'Type the customer message…', chatSend:'Send', chatLooksGood:'✓ All clear — tap ✓ to save the order.', chatConfirmBtn:'Save order', chatSaved:'✓ Order saved. Habits remembered for next time.',
+  chatSavedToast:'Order saved ✓', chatSavedDetail:'Check the Orders tab to review it.',
+  chatFallback:'Got it 👍', chatNeedInfo:'Almost there! I still need:',
+  chatEmptyShort:'Tap to start chatting', chatOpenAria:'Open chat with', chatNeedsReply:'Waiting for reply',
+  pasteTitle:'Paste customer message', pastePh:'Paste the WhatsApp message here…', voiceStart:'Record voice', voiceStop:'Stop recording', voiceListening:'Listening… speak now', voiceUnsupported:'Voice input is not supported in this browser. You can use your keyboard mic instead.', voiceError:'Could not access the microphone. Check browser permission and try again.', voiceTranscribing:'Transcribing your recording…', errNoSTT:'Speech-to-text is not configured yet. Ask the admin to set WHISPER_API_URL.', errSTT:'Could not transcribe the recording. Try again or type the message instead.',
+  recv:'Message received on', go:'Read order', going:'Reading…', manual:'Fill in manually',
+  samples:'Try a sample message', review:'Check the order', original:'Original message',
+  customer:'Customer', phone:'Phone', ful:'How will they get it?',
+  f_self_pickup:'Self pickup', f_we_book_lalamove:'We book Lalamove', f_customer_books_lalamove:'Customer books Lalamove', f_unclear:'Not sure yet',
+  date:'Date', time:'Time', timeDriver:'Driver arrives', noTime:'No time', address:'Delivery address', fee:'Delivery fee (RM)',
+  items:'Items', addItem:'+ Add item', fruit:'Fruit', qty:'Qty', unit:'Unit', amount:'Amount (RM)', total:'Total',
+  byQty:'By quantity', byRM:'By RM amount', grand:'Order total', incomplete:'(some prices missing)', approx:'≈',
+  u_kg:'kg', u_pcs:'pcs', u_carton:'carton', u_small_box:'small box', u_unclear:'unit?',
+  save:'Save order', cancel:'Cancel', check:'Please check', needItem:'Add at least one item',
+  assumedDate:'No day was mentioned, so today is assumed. Please confirm.',
+  sameDay:'Same weekday as the day it was received. Which one?', assumedTime:'Time was guessed from the message. Please confirm.',
+  uncertain:'Transcript may be wrong. Check numbers and fruit names carefully.',
+  priceReply:'Price reply to send', replyLang:'Language', replyAuto:'Language auto-detected from the message', copy:'Copy', copied:'Copied ✓',
+  noOrders:'No orders yet. Paste a message on the New tab.', paid:'Paid ✓', unpaid:'Not paid', st_new:'New', st_packed:'Packed', st_done:'Done',
+  del:'Delete', confirmDel:'Delete this order?', lalaCopy:'Copy for Lalamove', today:'Today', tomorrow:'Tomorrow', open:'to do',
+  sumFor:'Orders for', ordersN:function(n){return n+(n===1?' order':' orders');}, expected:'Expected sales', prepare:'To prepare',
+  unresolved:function(n){return n+' item(s) without a quantity';}, nothing:'Nothing for this day.',
+  priceTitle:'Today\'s prices', priceHelp:'Update every morning. Leave a unit empty if you do not sell it that way. "Default unit" is used when a customer orders by RM.',
+  sampleWarn:'These are SAMPLE prices. Change them to your real prices, then tap the button.', confirmPrices:'My prices are correct',
+  fname:'Fruit (any language — one name is enough)', autoLang:'Customers can type this fruit in English, Malay or 中文 — the AI matches it automatically. No need to list other names.', defUnit:'Default unit', avail:'Available', add:'+ Add fruit',
+  remove:'Remove', settings:'Settings', code:'Access code (only if the server needs one)', lang:'Language', saved:'Saved ✓',
+  errAuth:'Wrong access code. Check Settings on the Prices tab.', errNoAI:'AI is not set up on the server yet. Use "Fill in manually".',
+  errNet:'No connection. Try again, or use "Fill in manually".', errParse:'Could not read that message. Try again, or fill in manually.',
+  w_notOnList:function(p){return '"'+p.fruit+'" is not on the price list';},
+  w_soldOut:function(p){return p.fruit+' is marked as not available';},
+  w_noPrice:function(p){return 'No default price set for '+p.fruit;},
+  w_noPriceUnit:function(p){return 'No price for '+p.fruit+' per '+t('u_'+p.unit);},
+  w_unitUnclear:function(p){return 'Which unit for '+p.fruit+'?';},
+  w_both:function(p){return p.fruit+': both a quantity and an RM amount were given. Please check.';}
+},
+ms: {
+  tabChat:'Chat', tabList:'Pesanan', tabSum:'Ringkasan', tabPrice:'Harga',
+  chatTitle:'Chat', chatNewCustomer:'Pelanggan baru', chatCustomerPh:'Nama pelanggan', chatEmpty:'Chat baru. Taip mesej macam pelanggan di WhatsApp. AI akan balas dan bertanya jika tak jelas.',
+  chatAddPh:'Nama pelanggan (cth: Ali Bukit Jalil)', chatAddBtn:'Mula chat', chatNoCustomers:'Belum ada chat. Tambah pelanggan di atas.',
+  chatBack:'← Chat', chatDelete:'Padam chat', chatConfirmDel:'Padam chat ini dan semua mesej?',
+  chatPh:'Taip mesej pelanggan…', chatSend:'Hantar', chatLooksGood:'✓ Semua jelas — tekan ✓ untuk simpan pesanan.', chatConfirmBtn:'Simpan pesanan', chatSaved:'✓ Pesanan disimpan. Tabiat pelanggan diingat untuk lain kali.',
+  chatSavedToast:'Pesanan disimpan ✓', chatSavedDetail:'Semak tab Pesanan untuk semak.',
+  chatFallback:'Baik 👍', chatNeedInfo:'Hampir siap! Masih perlukan:',
+  chatEmptyShort:'Tekan untuk mula chat', chatOpenAria:'Buka chat dengan', chatNeedsReply:'Menunggu balasan',
+  pasteTitle:'Tampal mesej pelanggan', pastePh:'Tampal mesej WhatsApp di sini…', voiceStart:'Rakam suara', voiceStop:'Berhenti rakam', voiceListening:'Sedang dengar… sila bercakap', voiceUnsupported:'Input suara tidak disokong dalam pelayar ini. Guna mikrofon papan kekunci.', voiceError:'Tak dapat akses mikrofon. Semak kebenaran pelayar dan cuba lagi.', voiceTranscribing:'Menukar rakaman kepada teks…', errNoSTT:'Perkhidmatan suara-ke-teks belum dikonfigurasi. Minta admin tetapkan WHISPER_API_URL.', errSTT:'Tidak dapat menukar rakaman kepada teks. Cuba lagi atau taip mesej.',
+  recv:'Mesej diterima pada', go:'Baca pesanan', going:'Sedang baca…', manual:'Isi sendiri',
+  samples:'Cuba contoh mesej', review:'Semak pesanan', original:'Mesej asal',
+  customer:'Pelanggan', phone:'Telefon', ful:'Macam mana nak ambil?',
+  f_self_pickup:'Ambil sendiri', f_we_book_lalamove:'Kita book Lalamove', f_customer_books_lalamove:'Pelanggan book Lalamove', f_unclear:'Belum pasti',
+  date:'Tarikh', time:'Masa', timeDriver:'Pemandu sampai', noTime:'Tiada masa', address:'Alamat hantar', fee:'Caj hantar (RM)',
+  items:'Barang', addItem:'+ Tambah barang', fruit:'Buah', qty:'Kuantiti', unit:'Unit', amount:'Jumlah (RM)', total:'Jumlah',
+  byQty:'Ikut kuantiti', byRM:'Ikut jumlah RM', grand:'Jumlah pesanan', incomplete:'(ada harga belum lengkap)', approx:'≈',
+  u_kg:'kg', u_pcs:'biji', u_carton:'karton', u_small_box:'kotak kecil', u_unclear:'unit?',
+  save:'Simpan pesanan', cancel:'Batal', check:'Sila semak', needItem:'Tambah sekurang-kurangnya satu barang',
+  assumedDate:'Tiada hari disebut, jadi dianggap hari ini. Sila sahkan.',
+  sameDay:'Hari sama dengan hari mesej diterima. Yang mana satu?', assumedTime:'Masa dianggar daripada mesej. Sila sahkan.',
+  uncertain:'Transkrip mungkin salah. Semak nombor dan nama buah.',
+  priceReply:'Balasan harga untuk dihantar', replyLang:'Bahasa', replyAuto:'Bahasa dikesan automatik dari mesej', copy:'Salin', copied:'Disalin ✓',
+  noOrders:'Belum ada pesanan. Tampal mesej di tab Baru.', paid:'Dah bayar ✓', unpaid:'Belum bayar', st_new:'Baru', st_packed:'Dah pek', st_done:'Siap',
+  del:'Padam', confirmDel:'Padam pesanan ini?', lalaCopy:'Salin untuk Lalamove', today:'Hari ini', tomorrow:'Esok', open:'perlu buat',
+  sumFor:'Pesanan untuk', ordersN:function(n){return n+' pesanan';}, expected:'Jangkaan jualan', prepare:'Perlu sediakan',
+  unresolved:function(n){return n+' barang tiada kuantiti';}, nothing:'Tiada pesanan hari ini.',
+  priceTitle:'Harga hari ini', priceHelp:'Kemas kini setiap pagi. Kosongkan unit yang tak dijual. "Unit biasa" digunakan bila pelanggan order ikut RM.',
+  sampleWarn:'Ini harga CONTOH. Tukar kepada harga sebenar, kemudian tekan butang.', confirmPrices:'Harga saya betul',
+  fname:'Buah (bahasa apa saja — satu nama cukup)', autoLang:'Pelanggan boleh taip dalam English, BM atau 中文 — AI padankan secara automatik. Tak perlu senarai nama lain.', defUnit:'Unit biasa', avail:'Ada stok', add:'+ Tambah buah',
+  remove:'Buang', settings:'Tetapan', code:'Kod akses (jika pelayan perlukan)', lang:'Bahasa', saved:'Disimpan ✓',
+  errAuth:'Kod akses salah. Semak Tetapan di tab Harga.', errNoAI:'AI belum disediakan di pelayan. Guna "Isi sendiri".',
+  errNet:'Tiada sambungan. Cuba lagi, atau guna "Isi sendiri".', errParse:'Tak dapat baca mesej itu. Cuba lagi, atau isi sendiri.',
+  w_notOnList:function(p){return '"'+p.fruit+'" tiada dalam senarai harga';},
+  w_soldOut:function(p){return p.fruit+' ditanda tiada stok';},
+  w_noPrice:function(p){return 'Harga biasa '+p.fruit+' belum ditetapkan';},
+  w_noPriceUnit:function(p){return 'Tiada harga '+p.fruit+' untuk '+t('u_'+p.unit);},
+  w_unitUnclear:function(p){return 'Unit untuk '+p.fruit+'?';},
+  w_both:function(p){return p.fruit+': ada kuantiti dan jumlah RM. Sila semak.';}
+},
+zh: {
+  tabChat:'聊天', tabList:'订单', tabSum:'汇总', tabPrice:'价格',
+  chatTitle:'聊天', chatNewCustomer:'新客户', chatCustomerPh:'客户名字', chatEmpty:'新对话。像客户在 WhatsApp 一样输入消息。AI 会回复，不明确时会提问。',
+  chatAddPh:'客户名字（例如：Ali Bukit Jalil）', chatAddBtn:'开始聊天', chatNoCustomers:'还没有聊天。在上面添加客户。',
+  chatBack:'← 聊天', chatDelete:'删除聊天', chatConfirmDel:'删除这个聊天和所有消息？',
+  chatPh:'输入客户消息…', chatSend:'发送', chatLooksGood:'✓ 一切明确 — 点 ✓ 保存订单。', chatConfirmBtn:'保存订单', chatSaved:'✓ 订单已保存。客户习惯已记住。',
+  chatSavedToast:'订单已保存 ✓', chatSavedDetail:'到“订单”页查看。',
+  chatFallback:'收到 👍', chatNeedInfo:'快好了！还需要：',
+  chatEmptyShort:'点按开始聊天', chatOpenAria:'打开聊天：', chatNeedsReply:'等待回复',
+  pasteTitle:'粘贴客户消息', pastePh:'在这里粘贴 WhatsApp 消息…', voiceStart:'录音输入', voiceStop:'停止录音', voiceListening:'正在聆听…请说话', voiceUnsupported:'此浏览器不支持语音输入。您可以使用键盘麦克风。', voiceError:'无法使用麦克风。请检查浏览器权限后重试。', voiceTranscribing:'正在将录音转换为文字…', errNoSTT:'语音转文字尚未配置。请管理员设置 WHISPER_API_URL。', errSTT:'无法转换录音。请重试或改用打字输入。',
+  recv:'收到消息的日期', go:'识别订单', going:'识别中…', manual:'手动填写',
+  samples:'试试范例消息', review:'检查订单', original:'原始消息',
+  customer:'客户', phone:'电话', ful:'如何取货？',
+  f_self_pickup:'自取', f_we_book_lalamove:'我们叫 Lalamove', f_customer_books_lalamove:'客户叫 Lalamove', f_unclear:'待确认',
+  date:'日期', time:'时间', timeDriver:'司机到达时间', noTime:'未定时间', address:'送货地址', fee:'运费 (RM)',
+  items:'商品', addItem:'+ 添加商品', fruit:'水果', qty:'数量', unit:'单位', amount:'金额 (RM)', total:'小计',
+  byQty:'按数量', byRM:'按金额', grand:'订单总额', incomplete:'（部分价格缺失）', approx:'≈',
+  u_kg:'公斤', u_pcs:'粒', u_carton:'箱', u_small_box:'小盒', u_unclear:'单位？',
+  save:'保存订单', cancel:'取消', check:'请核对', needItem:'请至少添加一项商品',
+  assumedDate:'消息没说哪天，暂定今天。请确认。',
+  sameDay:'和收到消息是同一个星期几。是哪一天？', assumedTime:'时间是根据消息推测的，请确认。',
+  uncertain:'语音转文字可能有错，请仔细核对数字和水果名。',
+  priceReply:'要发送的价格回复', replyLang:'语言', replyAuto:'语言已根据消息自动识别', copy:'复制', copied:'已复制 ✓',
+  noOrders:'还没有订单。到“新订单”粘贴消息。', paid:'已付款 ✓', unpaid:'未付款', st_new:'新', st_packed:'已打包', st_done:'完成',
+  del:'删除', confirmDel:'删除这个订单？', lalaCopy:'复制给 Lalamove', today:'今天', tomorrow:'明天', open:'待处理',
+  sumFor:'订单日期', ordersN:function(n){return n+' 个订单';}, expected:'预计销售额', prepare:'需准备',
+  unresolved:function(n){return n+' 项没有数量';}, nothing:'这一天没有订单。',
+  priceTitle:'今日价格', priceHelp:'每天早上更新。不卖的单位请留空。客户按金额下单时使用“默认单位”。',
+  sampleWarn:'这些是示例价格。请改成真实价格，然后点按钮。', confirmPrices:'我的价格正确',
+  fname:'水果（任何语言 — 一个名字就够）', autoLang:'客户可以用英文、马来文或中文输入 — AI 自动匹配，无需填其他名字。', defUnit:'默认单位', avail:'有货', add:'+ 添加水果',
+  remove:'删除', settings:'设置', code:'访问码（服务器需要时填写）', lang:'语言', saved:'已保存 ✓',
+  errAuth:'访问码错误。请检查“价格”页的设置。', errNoAI:'服务器还没设置 AI。请用“手动填写”。',
+  errNet:'没有网络。请重试，或用“手动填写”。', errParse:'无法识别这条消息。请重试或手动填写。',
+  w_notOnList:function(p){return '“'+p.fruit+'”不在价格表里';},
+  w_soldOut:function(p){return p.fruit+' 已标为无货';},
+  w_noPrice:function(p){return p.fruit+' 还没有默认价格';},
+  w_noPriceUnit:function(p){return p.fruit+' 没有“'+t('u_'+p.unit)+'”的价格';},
+  w_unitUnclear:function(p){return p.fruit+' 的单位是？';},
+  w_both:function(p){return p.fruit+'：同时有数量和金额，请核对。';}
+}
+};
+
+/* ---------------- state + storage ---------------- */
+var LS = { orders:'kb_orders', prices:'kb_prices', ok:'kb_prices_ok', settings:'kb_settings', habits:'kb_habits', chats:'kb_chats' };
+function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
+
+var S = {
+  tab: 'chat', draft: null, text: '', error: '', busy: false,
+  voice: { recording: false, mediaRecorder: null, error: '', transcribing: false },
+  receivedOn: KB.todayKL(), sumDate: KB.todayKL(), replyLang: null,
+  orders: load(LS.orders, []),
+  priceList: load(LS.prices, null) || KB.defaultPriceList(),
+  priceOk: load(LS.ok, false),
+  habits: load(LS.habits, {}),
+  chat: { openId: null, sessions: load(LS.chats, {}), input: '', pending: null },
+  settings: load(LS.settings, { lang: 'en', code: '' })
+};
+
+function t(k, p) {
+  var d = T[S.settings.lang] || T.en;
+  var v = (k in d) ? d[k] : T.en[k];
+  if (v === undefined) return k;
+  return typeof v === 'function' ? v(p) : v;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; });
+}
+function $(id) { return document.getElementById(id); }
+function toast(msg) {
+  var el = $('toast'); el.textContent = msg; el.classList.add('show');
+  setTimeout(function () { el.classList.remove('show'); }, 1800);
+}
+function copyText(txt) {
+  var done = function () { toast(t('copied')); };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(done, function () { fallbackCopy(txt); done(); });
+  } else { fallbackCopy(txt); done(); }
+}
+function fallbackCopy(txt) {
+  var ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+  document.body.removeChild(ta);
+}
+
+/* ---------------- views ---------------- */
+
+function warnHtml(list) {
+  if (!list || !list.length) return '';
+  return '<div class="warn">' + list.map(function (w) { return esc(t('w_' + w.key, w)); }).join('<br>') + '</div>';
+}
+
+function itemHtml(it, i) {
+  var names = S.priceList.map(function (f) { return f.name; });
+  var opts = names.map(function (n) { return '<option value="' + esc(n) + '"' + (n === it.fruit ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+  if (!it.matched) opts = '<option value="' + esc(it.fruit) + '" selected>' + esc(it.fruit || '—') + ' ⚠</option>' + opts;
+  var unitOpts = KB.UNITS.concat(['unclear']).map(function (u) { return '<option value="' + u + '"' + (u === it.unit ? ' selected' : '') + '>' + t('u_' + u) + '</option>'; }).join('');
+  var body;
+  if (it.ordered_by === 'money') {
+    body = '<div class="row"><div><label class="lbl">' + t('amount') + '</label>' +
+      '<input type="number" inputmode="decimal" step="any" data-g="amount" data-i="' + i + '" value="' + esc(it.amount_rm == null ? '' : it.amount_rm) + '"></div>' +
+      '<div><label class="lbl">' + t('qty') + '</label><div class="mini" style="padding:14px 0" data-q="' + i + '">' + qtyText(it) + '</div></div></div>';
+  } else {
+    body = '<div class="row"><div><label class="lbl">' + t('qty') + '</label>' +
+      '<input type="number" inputmode="decimal" step="any" data-g="qty" data-i="' + i + '" value="' + esc(it.qty == null ? '' : it.qty) + '"></div>' +
+      '<div><label class="lbl">' + t('unit') + '</label><select data-g="unit" data-i="' + i + '">' + unitOpts + '</select></div></div>';
+  }
+  return '<div class="item"><select data-g="fruit" data-i="' + i + '">' + opts + '</select>' + body +
+    '<div class="acts"><button class="btn small" data-act="mode" data-i="' + i + '">' + (it.ordered_by === 'money' ? t('byQty') : t('byRM')) + '</button>' +
+    '<button class="btn small danger" data-act="rmitem" data-i="' + i + '">' + t('remove') + '</button></div>' +
+    '<div data-w="' + i + '">' + warnHtml(it.warnings) + '</div>' +
+    '<div class="tot" data-tot="' + i + '">' + totText(it) + '</div></div>';
+}
+function qtyText(it) { return it.qty == null ? '—' : t('approx') + ' ' + it.qty + ' ' + t('u_' + it.unit); }
+function totText(it) { return it.total == null ? '' : KB.formatRM(it.total); }
+
+function replyLangOf(d, raw) {
+  // auto-detect from the message itself; no manual language picker needed
+  if (raw && /[\u4e00-\u9fff]/.test(raw)) return 'zh';          // any Chinese chars -> 中文
+  if (raw && /\b(harga|berapa|nak|saya|bagi|rm|bijil?|kotak|kilo)\b/i.test(raw)) return 'ms';
+  if (d) return d.language === 'zh' ? 'zh' : d.language === 'en' ? 'en' : 'ms';
+  return 'ms';
+}
+
+function viewReview() {
+  var d = S.draft;
+  var h = '<section class="card"><h2>' + t('review') + '</h2>';
+  if (d.questions.length || d.transcriptUncertain) {
+    h += '<div class="warn"><b>' + t('check') + '</b><ul>' +
+      d.questions.map(function (q) { return '<li>' + esc(q) + '</li>'; }).join('') +
+      (d.transcriptUncertain ? '<li>' + t('uncertain') + '</li>' : '') + '</ul></div>';
+  }
+  if (d.raw) h += '<label class="lbl">' + t('original') + '</label><pre class="reply">' + esc(d.raw) + '</pre>';
+  h += '<label class="lbl">' + t('customer') + '</label><input data-f="customer" value="' + esc(d.customer) + '">';
+  h += '<label class="lbl">' + t('ful') + '</label><select data-f="fulfilment">' +
+    KB.FULFIL.map(function (f) { return '<option value="' + f + '"' + (d.fulfilment === f ? ' selected' : '') + '>' + t('f_' + f) + '</option>'; }).join('') + '</select>';
+  h += '<div class="row"><div><label class="lbl">' + t('date') + '</label><input type="date" data-f="date" value="' + esc(d.date) + '"></div>' +
+    '<div><label class="lbl">' + (d.fulfilment === 'customer_books_lalamove' ? t('timeDriver') : t('time')) + '</label><input type="time" data-f="time" value="' + esc(d.time) + '"></div></div>';
+  if (d.ambiguousDates) {
+    h += '<div class="warn">' + t('sameDay') + '<div class="chips" style="margin-top:8px">' +
+      d.ambiguousDates.map(function (x) { return '<button class="chip" data-act="pickdate" data-d="' + x + '">' + KB.fmtDate(x) + '</button>'; }).join('') + '</div></div>';
+  } else if (d.dateAssumed) {
+    h += '<div class="warn">' + t('assumedDate') + '</div>';
+  }
+  if (d.timeAssumed) h += '<div class="warn">' + t('assumedTime') + '</div>';
+  if (d.fulfilment === 'we_book_lalamove') {
+    h += '<label class="lbl">' + t('phone') + '</label><input type="tel" inputmode="tel" data-f="phone" value="' + esc(d.phone) + '">' +
+      '<label class="lbl">' + t('address') + '</label><textarea style="min-height:80px" data-f="address">' + esc(d.address) + '</textarea>' +
+      '<label class="lbl">' + t('fee') + '</label><input type="number" inputmode="decimal" step="any" data-f="fee" value="' + esc(d.fee == null ? '' : d.fee) + '">';
+  }
+  h += '</section>';
+
+  h += '<section class="card"><h2>' + t('items') + '</h2>' + d.items.map(itemHtml).join('') +
+    '<button class="btn" data-act="additem">' + t('addItem') + '</button>' +
+    '<div class="grand" id="grand"></div></section>';
+
+  if (d.priceQuestions.length) {
+    var rl = replyLangOf(d, d.raw);
+    var txt = KB.replyFor(d.priceQuestions, S.priceList, rl);
+    h += '<section class="card"><h2>' + t('priceReply') + '</h2>' +
+      '<div class="mini">' + t('replyAuto', { lang: { ms: 'Bahasa Melayu', en: 'English', zh: '中文' }[rl] }) + '</div>' +
+      '<pre class="reply">' + esc(txt) + '</pre><button class="btn primary" data-act="copyreply">' + t('copy') + '</button></section>';
+  }
+
+  h += '<button class="btn primary" data-act="save">' + t('save') + '</button><button class="btn" data-act="cancel">' + t('cancel') + '</button>';
+  return h;
+}
+
+function refreshTotals() {
+  var d = S.draft; if (!d) return;
+  d.items.forEach(function (it, i) {
+    var a = document.querySelector('[data-tot="' + i + '"]'); if (a) a.textContent = totText(it);
+    var q = document.querySelector('[data-q="' + i + '"]'); if (q) q.textContent = qtyText(it);
+    var w = document.querySelector('[data-w="' + i + '"]'); if (w) w.innerHTML = warnHtml(it.warnings);
+  });
+  var g = $('grand');
+  if (g) { var o = KB.orderTotal(d.items, d.fee); g.textContent = t('grand') + ': ' + KB.formatRM(o.total) + (o.incomplete ? ' ' + t('incomplete') : ''); }
+}
+
+function orderCard(o) {
+  var badgeCls = o.fulfilment === 'we_book_lalamove' ? 'lala' : o.fulfilment === 'customer_books_lalamove' ? 'cl' : o.fulfilment === 'unclear' ? 'un' : '';
+  var items = o.items.map(function (it) {
+    // money orders show the amount; quantity orders show qty + unit
+    var left = it.ordered_by === 'money'
+      ? (it.amount_rm != null ? KB.formatRM(it.amount_rm) : '? RM')
+      : esc(it.qty == null ? '?' : it.qty) + ' ' + t('u_' + (it.unit || 'unclear'));
+    var tot = it.total != null ? '<span class="line-total">' + KB.formatRM(it.total) + '</span>' : '';
+    return '<div class="line"><span class="line-name">' + esc(it.fruit) + '</span>' +
+      '<span class="line-qty">' + left + '</span>' + tot + '</div>';
+  }).join('');
+  return '<div class="card order ' + (o.status === 'done' ? 'done' : '') + '">' +
+    '<div class="top"><div><div class="who">' + esc(o.time || t('noTime')) + ' · ' + esc(o.customer || '—') + '</div>' +
+    '<span class="badge ' + badgeCls + '">' + t('f_' + o.fulfilment) + '</span></div>' +
+    '<div><b>' + KB.formatRM(o.total) + '</b>' + (o.incomplete ? '<div class="mini">' + t('incomplete') + '</div>' : '') + '</div></div>' +
+    '<div class="lines">' + items + '</div>' +
+    (o.address ? '<div class="mini">📍 ' + esc(o.address) + '</div>' : '') +
+    '<div class="acts">' +
+    '<button class="btn small ' + (o.paid ? 'paid-y' : '') + '" data-act="paid" data-id="' + o.id + '">' + (o.paid ? t('paid') : t('unpaid')) + '</button>' +
+    '<button class="btn small" data-act="status" data-id="' + o.id + '">' + t('st_' + o.status) + '</button>' +
+    (o.fulfilment === 'we_book_lalamove' ? '<button class="btn small" data-act="lala" data-id="' + o.id + '">' + t('lalaCopy') + '</button>' : '') +
+    '<button class="btn small danger" data-act="del" data-id="' + o.id + '">' + t('del') + '</button></div></div>';
+}
+
+function viewList() {
+  if (!S.orders.length) return '<section class="card muted">' + t('noOrders') + '</section>';
+  var today = KB.todayKL(), tmr = KB.addDays(today, 1);
+  var dates = S.orders.map(function (o) { return o.date; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+  return dates.map(function (dt) {
+    var day = S.orders.filter(function (o) { return o.date === dt; }).sort(function (a, b) {
+      return (a.time || '99:99') < (b.time || '99:99') ? -1 : (a.time || '99:99') > (b.time || '99:99') ? 1 : (a.createdAt < b.createdAt ? -1 : 1);
+    });
+    return '<h3 class="day">' + KB.fmtDate(dt) + (dt === today ? ' · ' + t('today') : dt === tmr ? ' · ' + t('tomorrow') : '') + '</h3>' + day.map(orderCard).join('');
+  }).join('');
+}
+
+function viewSum() {
+  var today = KB.todayKL(), tmr = KB.addDays(today, 1);
+  var s = KB.summarize(S.orders, S.sumDate);
+  var h = '<section class="card"><h2>' + t('sumFor') + '</h2><input type="date" id="sumdate" value="' + esc(S.sumDate) + '">' +
+    '<div class="chips" style="margin-top:8px"><button class="chip" data-act="sumday" data-d="' + today + '">' + t('today') + '</button>' +
+    '<button class="chip" data-act="sumday" data-d="' + tmr + '">' + t('tomorrow') + '</button></div></section>';
+  if (!s.orders) return h + '<section class="card muted">' + t('nothing') + '</section>';
+  h += '<section class="card"><h2>' + t('prepare') + ' · ' + t('ordersN', s.orders) + '</h2><table>' +
+    s.lines.map(function (l) { return '<tr><td>' + esc(l.fruit) + '</td><td class="n">' + l.qty + ' ' + t('u_' + l.unit) + '</td></tr>'; }).join('') + '</table>' +
+    (s.unresolved ? '<div class="warn">' + t('unresolved', s.unresolved) + '</div>' : '') +
+    '<div class="grand">' + t('expected') + ': ' + KB.formatRM(s.sales) + (s.incomplete ? ' ' + t('incomplete') : '') + '</div></section>';
+  return h;
+}
+
+function viewPrice() {
+  var h = '<section class="card"><h2>' + t('priceTitle') + '</h2><div class="mini">' + t('priceHelp') + '</div>';
+  if (!S.priceOk) h += '<div class="warn">' + t('sampleWarn') + '</div><button class="btn primary" data-act="okprices">' + t('confirmPrices') + '</button>';
+  h += '</section>';
+  S.priceList.forEach(function (f, i) {
+    h += '<section class="card"><label class="lbl" style="margin-top:0">' + t('fname') + '</label><input data-p="name" data-i="' + i + '" value="' + esc(f.name) + '">' +
+      '<div class="mini">' + t('autoLang') + '</div>' +
+      '<div class="pgrid">' + KB.UNITS.map(function (u) {
+        return '<div><label>' + t('u_' + u) + '</label><input type="number" inputmode="decimal" step="any" data-p="price" data-u="' + u + '" data-i="' + i + '" value="' + esc((f.prices && f.prices[u] != null) ? f.prices[u] : '') + '"></div>';
+      }).join('') + '</div>' +
+      '<div class="row"><div><label class="lbl">' + t('defUnit') + '</label><select data-p="unit" data-i="' + i + '">' +
+      KB.UNITS.map(function (u) { return '<option value="' + u + '"' + (f.unit === u ? ' selected' : '') + '>' + t('u_' + u) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label class="lbl">' + t('avail') + '</label><select data-p="available" data-i="' + i + '"><option value="1"' + (f.available !== false ? ' selected' : '') + '>✓</option><option value="0"' + (f.available === false ? ' selected' : '') + '>✗</option></select></div></div>' +
+      '<button class="btn small danger" style="margin-top:10px" data-act="rmfruit" data-i="' + i + '">' + t('remove') + '</button></section>';
+  });
+  h += '<button class="btn" data-act="addfruit">' + t('add') + '</button>';
+  h += '<section class="card" style="margin-top:12px"><h2>' + t('settings') + '</h2>' +
+    '<label class="lbl" style="margin-top:0">' + t('code') + '</label><input type="password" id="code" autocomplete="off" value="' + esc(S.settings.code) + '"></section>';
+  return h;
+}
+
+/* ---------------- chrome + render ---------------- */
+function renderChrome() {
+  document.documentElement.lang = S.settings.lang === 'zh' ? 'zh' : S.settings.lang;
+  var tabs = [['chat', '💬', 'tabChat'], ['list', '📋', 'tabList'], ['sum', '🧮', 'tabSum'], ['price', '🏷️', 'tabPrice']];
+  $('nav').innerHTML = tabs.map(function (x) {
+    return '<button data-act="tab" data-tab="' + x[0] + '" aria-label="' + esc(t(x[2])) + '" class="' + (S.tab === x[0] ? 'on' : '') + '"><span class="ic" aria-hidden="true">' + x[1] + '</span>' + t(x[2]) + '</button>';
+  }).join('');
+}
+function render() {
+  var h = S.tab === 'chat' ? viewChat()
+    : S.tab === 'list' ? viewList() : S.tab === 'sum' ? viewSum() : viewPrice();
+  $('app').innerHTML = h;
+  renderChrome();
+  refreshTotals();
+  var inp = $('chatInput');
+  if (inp) { inp.focus(); inp.selectionStart = inp.selectionEnd = inp.value.length; }
+}
+
+/* ---------------- actions ---------------- */
+
+/* ---- WhatsApp-style chats: one session per customer, AI learns habits ---- */
+// Order-state merge + missing-info tracker live in public/order-state.js (OS),
+// shared with the test suite so browser and tests stay in sync.
+
+function chatSession(id) { return S.chat.sessions[id]; }
+function chatOpenSession() { return S.chat.openId ? S.chat.sessions[S.chat.openId] : null; }
+
+function chatNewSession(name) {
+  var key = normName(name);
+  if (!key) return null;
+  if (!S.chat.sessions[key]) {
+    S.chat.sessions[key] = { id: key, name: String(name).trim().slice(0, 40), messages: [], pending: null, orderState: OS.emptyOrderState(String(name).trim()), updatedAt: new Date().toISOString() };
+    store(LS.chats, S.chat.sessions);
+  }
+  return S.chat.sessions[key];
+}
+function normName(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 40); }
+
+function chatStore(sess) {
+  sess.updatedAt = new Date().toISOString();
+  store(LS.chats, S.chat.sessions);
+}
+
+function chatPush(sess, role, text) {
+  sess.messages.push({ role: role, text: text, ts: new Date().toISOString() });
+  if (sess.messages.length > 100) sess.messages.shift();
+  chatStore(sess);
+}
+
+function chatAiQuestions(parsed) {
+  var qs = (parsed.needs_clarification || []).filter(Boolean);
+  if (parsed.transcript_uncertain) qs = qs.concat('The message looks garbled — please repeat?');
+  return qs.length ? qs : null;
+}
+
+function chatSummaryLine(parsed) {
+  return parsed.items.map(function (it) {
+    return it.fruit + ': ' + (it.ordered_by === 'money' ? 'RM' + it.amount_rm : (it.qty == null ? '?' : it.qty) + ' ' + (it.unit || '?'));
+  }).join(', ');
+}
+
+// One parse round-trip for a session. Sends conversation history + the structured
+// order state; merges the AI's answer into the state in code so nothing is lost.
+function chatParse(sess, rawMessage) {
+  S.busy = true; render();
+  if (!sess.orderState) sess.orderState = OS.emptyOrderState(sess.name);
+  var history = sess.messages.slice(-12).map(function (m) { return { role: m.role, text: m.text }; });
+  return fetch('/api/parse', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-access-code': S.settings.code || '' },
+    body: JSON.stringify({ message: rawMessage, priceList: S.priceList, receivedOn: S.receivedOn,
+      customer: sess.name, habits: S.habits, history: history, orderState: sess.orderState })
+  }).then(function (r) {
+    if (r.status === 401) throw { kind: 'errAuth' };
+    if (r.status === 503) throw { kind: 'errNoAI' };
+    if (!r.ok) throw { kind: 'errParse' };
+    return r.json();
+  }).then(function (j) {
+    var parsed = KB.normalizeParsed(j.parsed);
+    chatPush(sess, 'customer', rawMessage);
+    // deterministic merge: the state never resets, answers accumulate
+    OS.mergeOrderState(sess.orderState, parsed);
+    var aiParsed = stateToParsed(sess.orderState, parsed);
+    // missing-info tracker: the AI's questions filtered against what is ACTUALLY
+    // still missing in the merged state — an answer already in the state is never re-asked
+    var aiQs = (aiParsed.needs_clarification || []).filter(function (q) { return !OS.alreadyAnswered(q, sess.orderState); });
+    if (aiParsed.items.length) chatPush(sess, 'ai', chatSummaryLine(aiParsed));
+    if (parsed.price_questions.length) chatPush(sess, 'ai', replyText(parsed.price_questions, rawMessage));
+    if (aiQs.length) {
+      // ask ALL missing questions together in one natural message
+      chatPush(sess, 'ai', t('chatNeedInfo') + '\n• ' + aiQs.join('\n• '));
+      sess.pending = { questions: aiQs, parsed: aiParsed, raw: rawMessage };
+    } else {
+      chatPush(sess, 'ai', t('chatLooksGood'));
+      sess.pending = aiParsed.items.length ? { questions: [], parsed: aiParsed, raw: rawMessage } : null;
+    }
+    chatStore(sess);
+  }).catch(function (e) {
+    chatPush(sess, 'ai', t(e && e.kind ? e.kind : 'errNet'));
+    chatStore(sess);
+  }).then(function () { S.busy = false; render(); });
+}
+
+// Builds the "current best" parsed object from the merged state (so the review
+// card / confirm flow sees everything collected so far, not just the last message).
+function stateToParsed(st, lastParsed) {
+  var items = (st.fruits || []).map(function (f) {
+    return { fruit: f.name, on_list: f.on_list !== false, ordered_by: f.ordered_by === 'money' ? 'money' : 'quantity',
+      qty: f.quantity != null ? f.quantity : null, unit: f.unit || (f.ordered_by === 'money' ? null : 'unclear'),
+      amount_rm: f.amount_rm != null ? f.amount_rm : null, raw_text: f.raw_text || '' };
+  });
+  var p = KB.normalizeParsed({
+    message_type: lastParsed.message_type, language: lastParsed.language,
+    customer_label: st.customer_name, items: items,
+    price_questions: lastParsed.price_questions || [],
+    fulfilment: st.fulfilment || 'unclear',
+    pickup_when: st.pickup_day || { type: 'none', value: null, next_week: false, time: st.pickup_time, time_vague: null },
+    delivery_address: (st.delivery_locations || [null])[0],
+    needs_clarification: lastParsed.needs_clarification || [],
+    transcript_uncertain: !!lastParsed.transcript_uncertain
+  });
+  return p;
+}
+
+function chatSend() {
+  var sess = chatOpenSession();
+  var text = (S.chat.input || '').trim();
+  if (!sess || !text || S.busy) return;
+  S.chat.input = '';
+  chatParse(sess, text);
+}
+
+function chatAnswer(val) {
+  var sess = chatOpenSession();
+  if (!sess || !sess.pending || S.busy) return;
+  chatParse(sess, val);
+}
+
+function replyText(names, raw) {
+  var f0 = KB.findFruit(S.priceList, names[0]);
+  var lang = f0 ? (f0.aliases || []).some(function (a) { return /[一-鿿]/.test(a); }) ? 'zh' : 'en' : 'en';
+  return KB.replyFor(names, S.priceList, replyLangOf(null, raw) || lang);
+}
+
+// Confirms the clarified order: records unit habits + saves as a real order.
+function chatConfirm() {
+  var sess = chatOpenSession();
+  var p = sess && sess.pending;
+  if (!p || !p.parsed.items.length) return;
+  var d = KB.buildDraft(p.parsed, S.priceList, S.receivedOn);
+  d.customer = sess.orderState.customer_name || sess.name;
+  d.raw = p.raw;
+  sess.pending = null;
+  sess.orderState = OS.emptyOrderState(sess.name); // order saved -> start a fresh state for the next order
+  chatPush(sess, 'ai', t('chatSavedToast'));
+  // habits are recorded in saveDraft(); route through the normal save flow
+  S.draft = d;
+  saveDraft(true);
+}
+
+function viewChat() {
+  var sess = chatOpenSession();
+  if (!sess) {
+    // WhatsApp-style chat list
+    var ids = Object.keys(S.chat.sessions).sort(function (a, b) {
+      return (S.chat.sessions[b].updatedAt || '').localeCompare(S.chat.sessions[a].updatedAt || '');
+    });
+    var rows = ids.map(function (id) {
+      var s = S.chat.sessions[id];
+      var last = s.messages.length ? s.messages[s.messages.length - 1] : null;
+      var av = esc(s.name.charAt(0).toUpperCase() || '?');
+      var preview = last ? (last.role === 'ai' ? '🤖 ' : '') + last.text.replace(/\n/g, ' ').slice(0, 64) : t('chatEmptyShort');
+      return '<div class="chat-item" role="button" tabindex="0" data-act="openChat" data-id="' + esc(id) + '" aria-label="' + esc(t('chatOpenAria')) + ' ' + esc(s.name) + '">' +
+        '<div class="avatar">' + av + '</div>' +
+        '<div class="chat-item-body"><div class="chat-item-top"><b>' + esc(s.name) + '</b>' +
+        (s.pending ? '<span class="badge" aria-label="' + esc(t('chatNeedsReply')) + '">?</span>' : '') + '</div>' +
+        '<div class="chat-item-last">' + esc(preview) + '</div></div></div>';
+    }).join('');
+    return '<section class="card chat-list">' +
+      '<div class="add-row">' +
+        '<input id="chatNewName" placeholder="' + esc(t('chatAddPh')) + '" aria-label="' + esc(t('chatAddPh')) + '">' +
+        '<button class="btn primary" data-act="newChat">' + '+ ' + t('chatAddBtn') + '</button>' +
+      '</div>' +
+      (rows ? '<div class="chat-list-rows">' + rows + '</div>' : '<p class="mut">' + esc(t('chatNoCustomers')) + '</p>') +
+      '</section>';
+  }
+  var msgs = sess.messages.map(function (m) {
+    var mine = m.role === 'customer';
+    return '<div class="chat-row ' + (mine ? 'me' : 'ai') + '"><div class="bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div></div>';
+  }).join('') || '<p class="mut">' + esc(t('chatEmpty')) + '</p>';
+  var pend = sess.pending;
+  var units = ['kg', 'pcs', 'carton', 'small_box'];
+  var fruitNames = S.priceList.map(function (f) { return f.name; });
+  var chips = '';
+  if (pend && pend.questions.length) {
+    chips = pend.questions.map(function (q) {
+      // offer fruit-name chips for "which apple"-type questions, unit chips for unit questions
+      var opts = fruitNames.filter(function (n) { return q.indexOf(n.split(' ')[0]) >= 0; }).slice(0, 4);
+      var list = opts.length ? opts : units.map(function (u) { return t('u_' + u); });
+      return '<div class="chips">' + list.map(function (v) {
+        return '<button class="chip" data-act="chatUnit" data-u="' + esc(v) + '">' + esc(v) + '</button>';
+      }).join('') + '</div>';
+    }).join('');
+  } else if (pend && pend.parsed.items.length) {
+    chips = '<div class="chips"><button class="chip primary" data-act="chatConfirm">✓ ' + esc(t('chatConfirmBtn')) + '</button></div>';
+  }
+  return '<section class="card chat-open">' +
+    '<div class="chat-head"><button class="btn small" data-act="closeChat">‹ ' + t('chatBack').replace('← ', '') + '</button>' +
+    '<div class="avatar" aria-hidden="true">' + esc(sess.name.charAt(0).toUpperCase()) + '</div>' +
+    '<b class="chat-head-name">' + esc(sess.name) + '</b>' +
+    '<button class="btn small danger" data-act="delChat">' + t('chatDelete') + '</button></div>' +
+    '<div class="chat-log" id="chatLog">' + msgs + '</div>' +
+    chips +
+    '<div class="composer">' +
+      '<button class="btn icon' + (S.voice.recording ? ' primary' : '') + '" data-act="voice" aria-label="' + esc(S.voice.recording ? t('voiceStop') : t('voiceStart')) + '"' + (S.voice.transcribing ? ' disabled' : '') + '>' +
+      (S.voice.recording ? '⏹' : '🎙') + '</button>' +
+      '<textarea id="chatInput" rows="1" placeholder="' + esc(t('chatPh')) + '" aria-label="' + esc(t('chatPh')) + '">' + esc(S.chat.input || '') + '</textarea>' +
+      '<button class="btn primary" data-act="chatSend" aria-label="' + esc(t('chatSend')) + '"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '…' : t('chatSend')) + '</button></div>' +
+    (S.voice.error ? '<div class="voice-status">' + esc(S.voice.error) + '</div>' :
+      S.voice.recording || S.voice.transcribing ? '<div class="voice-status">' + esc(S.voice.recording ? t('voiceListening') : t('voiceTranscribing')) + '</div>' : '') +
+    '</section>';
+}
+function startDraft(parsed, raw) {
+  S.draft = KB.buildDraft(parsed, S.priceList, S.receivedOn);
+  S.draft.raw = raw || '';
+  S.replyLang = null;
+}
+
+function updateVoiceUi() {
+  var status = document.querySelector('.voice-status');
+  var inp = $('chatInput');
+  if (inp && !S.voice.recording && !S.voice.transcribing) inp.value = S.chat.input || '';
+  if (status) {
+    status.textContent = S.voice.error ||
+      (S.voice.transcribing ? t('voiceTranscribing') : '') ||
+      (S.voice.recording ? t('voiceListening') : '');
+  }
+}
+
+function stopVoice() {
+  if (S.voice.mediaRecorder && S.voice.mediaRecorder.state !== 'inactive') {
+    S.voice.mediaRecorder.stop(); // onstop handler finishes the flow
+  }
+}
+
+function toggleVoice() {
+  if (S.voice.recording) { stopVoice(); return; }
+  if (S.voice.transcribing) return;
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    S.voice.error = t('voiceUnsupported');
+    render();
+    return;
+  }
+  S.voice.error = '';
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    var mime = '';
+    if (MediaRecorder.isTypeSupported('audio/webm')) mime = 'audio/webm';
+    else if (MediaRecorder.isTypeSupported('audio/ogg')) mime = 'audio/ogg';
+    else if (MediaRecorder.isTypeSupported('audio/mp4')) mime = 'audio/mp4';
+    var recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    var chunks = [];
+    recorder.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    recorder.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      S.voice.recording = false;
+      S.voice.mediaRecorder = null;
+      var blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/webm' });
+      chunks = [];
+      if (blob.size < 2000) { // under ~0.2s of audio, nothing said
+        S.voice.error = t('voiceError');
+        render();
+        return;
+      }
+      transcribeBlob(blob);
+    };
+    recorder.onerror = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      S.voice.recording = false;
+      S.voice.mediaRecorder = null;
+      S.voice.error = t('voiceError');
+      render();
+    };
+    S.voice.mediaRecorder = recorder;
+    S.voice.recording = true;
+    render();
+    recorder.start();
+  }).catch(function () {
+    S.voice.error = t('voiceError');
+    render();
+  });
+}
+
+function transcribeBlob(blob) {
+  S.voice.transcribing = true;
+  render();
+  var fd = new FormData();
+  var ext = (blob.type.indexOf('ogg') >= 0 ? 'ogg' : blob.type.indexOf('mp4') >= 0 ? 'm4a' : 'webm');
+  fd.append('audio', blob, 'voice.' + ext);
+  fd.append('language', S.settings.lang === 'ms' ? 'ms' : S.settings.lang === 'zh' ? 'zh' : 'en');
+  fetch('/api/transcribe', {
+    method: 'POST',
+    headers: { 'x-access-code': S.settings.code || '' },
+    body: fd
+  }).then(function (r) {
+    if (r.status === 401) throw { kind: 'errAuth' };
+    if (r.status === 503) throw { kind: 'errNoSTT' };
+    if (!r.ok) throw { kind: 'errSTT' };
+    return r.json();
+  }).then(function (j) {
+    S.voice.transcribing = false;
+    var text = (j && j.text) || '';
+    if (text) {
+      var sess = chatOpenSession();
+      if (sess) { chatParse(sess, text); return; }
+      S.chat.input = (S.chat.input || '') + (S.chat.input ? '\n' : '') + text;
+    }
+    render();
+  }).catch(function (e) {
+    S.voice.transcribing = false;
+    S.voice.error = t(e && e.kind ? e.kind : 'errSTT');
+    render();
+  });
+}
+
+function saveDraft(fromChat) {
+  var d = S.draft;
+  if (!d.items.length) { toast(t('needItem')); return; }
+  var tot = KB.orderTotal(d.items, d.fee);
+  S.orders.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    createdAt: new Date().toISOString(), receivedOn: d.receivedOn,
+    customer: (d.customer || '').trim(), phone: (d.phone || '').trim(), language: d.language,
+    fulfilment: d.fulfilment, date: d.date, time: d.time || null, address: (d.address || '').trim(),
+    fee: d.fee, paid: false, status: 'new',
+    items: d.items.map(function (it) { return { fruit: it.fruit, qty: it.qty, unit: it.unit, amount_rm: it.amount_rm, ordered_by: it.ordered_by, total: it.total }; }),
+    total: tot.total, incomplete: tot.incomplete, raw: d.raw || ''
+  });
+  store(LS.orders, S.orders);
+  // remember this customer's unit habits so the AI can guess next time
+  (d.customer || '').trim() && d.items.forEach(function (it) {
+    if (it.unit && it.unit !== 'unclear') KB.recordHabit(S.habits, d.customer, it.fruit, it.unit);
+  });
+  store(LS.habits, S.habits);
+  S.draft = null; S.text = '';
+  S.tab = fromChat ? 'chat' : 'list';
+  render(); toast(fromChat ? t('chatSavedToast') : t('saved'));
+}
+
+function orderById(id) { return S.orders.filter(function (o) { return o.id === id; })[0]; }
+
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-act]'); if (!b || b.tagName === 'SELECT') return;
+  var a = b.dataset.act, i = +b.dataset.i, d = S.draft, o;
+  if (a === 'tab') { if (S.voice.recording) stopVoice(); S.tab = b.dataset.tab; render(); }
+  else if (a === 'newChat') { var s = chatNewSession($('chatNewName') ? $('chatNewName').value : ''); if (s) { S.chat.openId = s.id; S.chat.input = ''; render(); var inp = $('chatInput'); if (inp) inp.focus(); } }
+  else if (a === 'openChat') { S.chat.openId = b.dataset.id; S.chat.input = ''; render(); var inp2 = $('chatInput'); if (inp2) inp2.focus(); }
+  else if (a === 'closeChat') { S.chat.openId = null; render(); }
+  else if (a === 'delChat') { if (confirm(t('chatConfirmDel'))) { delete S.chat.sessions[S.chat.openId]; S.chat.openId = null; store(LS.chats, S.chat.sessions); render(); } }
+  else if (a === 'chatSend') chatSend();
+  else if (a === 'chatUnit') chatAnswer(b.dataset.u);
+  else if (a === 'chatConfirm') chatConfirm();
+  else if (a === 'voice') toggleVoice();
+  else if (a === 'manual') { S.tab = 'chat'; startDraft(KB.emptyParsed(), ''); d = S.draft; d.items.push(KB.recomputeItem(KB.buildItem({ fruit: S.priceList[0] ? S.priceList[0].name : '' }), S.priceList)); render(); }
+  else if (a === 'cancel') { S.draft = null; render(); }
+  else if (a === 'save') saveDraft();
+  else if (a === 'additem') { d.items.push(KB.recomputeItem(KB.buildItem({ fruit: S.priceList[0] ? S.priceList[0].name : '' }), S.priceList)); render(); }
+  else if (a === 'rmitem') { d.items.splice(i, 1); render(); }
+  else if (a === 'mode') { var it = d.items[i]; it.ordered_by = it.ordered_by === 'money' ? 'quantity' : 'money'; KB.recomputeItem(it, S.priceList); render(); }
+  else if (a === 'pickdate') { d.date = b.dataset.d; d.ambiguousDates = null; render(); }
+  else if (a === 'copyreply') copyText(KB.replyFor(d.priceQuestions, S.priceList, replyLangOf(d, d.raw)));
+  else if (a === 'paid') { o = orderById(b.dataset.id); o.paid = !o.paid; store(LS.orders, S.orders); render(); }
+  else if (a === 'status') { o = orderById(b.dataset.id); o.status = { new: 'packed', packed: 'done', done: 'new' }[o.status] || 'new'; store(LS.orders, S.orders); render(); }
+  else if (a === 'lala') copyText(KB.lalamoveText(orderById(b.dataset.id)));
+  else if (a === 'del') { if (confirm(t('confirmDel'))) { S.orders = S.orders.filter(function (x) { return x.id !== b.dataset.id; }); store(LS.orders, S.orders); render(); } }
+  else if (a === 'sumday') { S.sumDate = b.dataset.d; render(); }
+  else if (a === 'okprices') { S.priceOk = true; store(LS.ok, true); render(); }
+  else if (a === 'addfruit') { S.priceList.push({ name: '', aliases: [], unit: 'kg', prices: {}, available: true }); store(LS.prices, S.priceList); render(); }
+  else if (a === 'rmfruit') { S.priceList.splice(i, 1); store(LS.prices, S.priceList); render(); }
+});
+
+document.addEventListener('keydown', function (e) {
+  var el = e.target;
+  if (el && el.id === 'chatInput' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatSend(); }
+  if (el && el.id === 'chatNewName' && e.key === 'Enter') { e.preventDefault(); var b = document.querySelector('[data-act="newChat"]'); if (b) b.click(); }
+});
+
+document.addEventListener('input', function (e) {
+  var el = e.target, d = S.draft, i = +el.dataset.i;
+  if (el.id === 'chatInput') { S.chat.input = el.value; return; }
+  if (el.id === 'code') { S.settings.code = el.value; store(LS.settings, S.settings); return; }
+  if (el.dataset.f && d) {
+    var f = el.dataset.f;
+    d[f] = f === 'fee' ? (el.value === '' ? null : Number(el.value)) : el.value;
+    if (f === 'fee') refreshTotals();
+    return;
+  }
+  if (el.dataset.g === 'qty' || el.dataset.g === 'amount') {
+    var it = d.items[i], v = el.value === '' ? null : Number(el.value);
+    if (el.dataset.g === 'qty') it.qty = v; else it.amount_rm = v;
+    it.bothGiven = false;
+    KB.recomputeItem(it, S.priceList); refreshTotals(); return;
+  }
+  if (el.dataset.p) {
+    var fr = S.priceList[i], p = el.dataset.p;
+    if (p === 'name') fr.name = el.value;
+    else if (p === 'aliases') fr.aliases = el.value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+    else if (p === 'price') { fr.prices = fr.prices || {}; if (el.value === '') delete fr.prices[el.dataset.u]; else fr.prices[el.dataset.u] = Number(el.value); }
+    store(LS.prices, S.priceList);
+  }
+});
+
+document.addEventListener('change', function (e) {
+  var el = e.target, d = S.draft, i = +el.dataset.i;
+  if (el.id === 'recv') { S.receivedOn = el.value; return; }
+  if (el.id === 'sumdate') { S.sumDate = el.value; render(); return; }
+  if (el.dataset.actChange === 'replylang') { S.replyLang = el.value; render(); return; } // legacy, kept harmless
+  if (el.dataset.f === 'fulfilment' && d) { d.fulfilment = el.value; render(); return; }
+  if (el.dataset.f === 'date' && d) { d.date = el.value; d.dateAssumed = false; d.ambiguousDates = null; render(); return; }
+  if (el.dataset.g === 'fruit' && d) {
+    var it = d.items[i]; it.fruit = el.value;
+    var fr = KB.findFruit(S.priceList, el.value);
+    if (fr && it.ordered_by === 'quantity' && (!it.unit || it.unit === 'unclear')) it.unit = fr.unit;
+    KB.recomputeItem(it, S.priceList); render(); return;
+  }
+  if (el.dataset.g === 'unit' && d) { var it2 = d.items[i]; it2.unit = el.value; KB.recomputeItem(it2, S.priceList); render(); return; }
+  if (el.dataset.p === 'unit') { S.priceList[i].unit = el.value; store(LS.prices, S.priceList); return; }
+  if (el.dataset.p === 'available') { S.priceList[i].available = el.value === '1'; store(LS.prices, S.priceList); return; }
+});
+
+render();
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function () { /* optional */ }); }
+})();
+</script>
+</body>
+</html>
