@@ -56,7 +56,8 @@
   input,select,textarea { width:100%; font-size:17px; padding:12px 14px; border:0; border-radius:12px;
     background:var(--fill); color:var(--ink); min-height:48px; -webkit-appearance:none; appearance:none; }
   select { background-image:url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23888' stroke-width='2' fill='none'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 14px center; padding-right:36px; }
-  textarea { resize:vertical; min-height:120px; }
+  textarea { resize:vertical; }
+  textarea.tall { min-height:110px; }
   input::placeholder, textarea::placeholder { color:var(--mut); }
 
   /* ---------- buttons: pill, press states ---------- */
@@ -83,16 +84,24 @@
   .warn { background:rgba(255,149,0,.12); color:var(--orange); border-radius:12px; padding:10px 14px; margin-top:8px; font-size:15px; }
   .warn ul { margin:4px 0 0; padding-left:18px; }
 
-  /* ---------- chat: WhatsApp feel on iOS surface ---------- */
-  .composer { display:flex; gap:8px; align-items:flex-end; margin-top:12px; }
-  .composer textarea { flex:1; min-width:0; min-height:48px; max-height:140px; border-radius:20px; }
-  .composer .btn { margin-top:0; min-height:48px; white-space:nowrap; flex:none; }
+  /* ---------- chat composer: mic + input + send (fixed table columns) ---------- */
+  .composer { display:table; width:100%; border-spacing:8px 0; margin-top:12px; table-layout:fixed; }
+  .composer .c-cell { display:table-cell; vertical-align:bottom; }
+  .composer .c-mic { width:52px; }
+  .composer .c-send { width:110px; }
+  /* .c-input takes the remaining width automatically (table-layout:fixed) */
+  .composer textarea {
+    display:block; width:100%; min-width:0; box-sizing:border-box;
+    min-height:48px; max-height:140px; border-radius:20px;
+    resize:none; overflow-y:auto;
+  }
+  .composer .btn { margin-top:0; min-height:48px; white-space:nowrap; display:block; width:100%; box-sizing:border-box; padding:0 10px; }
   /* square icon-only buttons (mic) inside the composer row */
-  .btn.icon { width:48px; min-width:48px; padding:0; border-radius:24px; font-size:20px; }
-  /* add-customer row on the chat list */
-  .add-row { display:flex; gap:8px; margin-top:12px; }
-  .add-row input { flex:1; min-width:0; }
-  .add-row .btn { margin-top:0; min-height:48px; flex:none; min-width:118px; white-space:nowrap; }
+  .btn.icon { padding:0; border-radius:24px; font-size:20px; }
+  /* add-customer: input full-width on its own line, button below it */
+  .add-row { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+  .add-row input { width:100%; flex:none; }
+  .add-row .btn { margin-top:0; min-height:50px; width:100%; white-space:nowrap; }
   .voice-status { color:var(--mut); font-size:13px; min-height:20px; margin-top:6px; }
   .chat-log { margin-top:12px; max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:4px 0; }
   .chat-row { display:flex; }
@@ -127,6 +136,13 @@
   .mini { font-size:13px; color:var(--mut); }
   pre.reply { white-space:pre-wrap; background:var(--fill2); border-radius:14px; padding:14px; margin:10px 0; font:inherit; font-size:16px; }
   .grand { font-size:24px; font-weight:800; text-align:right; margin-top:12px; letter-spacing:-.02em; }
+  /* summary bar chart */
+  .bars { display:flex; flex-direction:column; gap:14px; margin-top:12px; }
+  .bar-row { display:flex; flex-direction:column; gap:6px; }
+  .bar-label { display:flex; justify-content:space-between; align-items:baseline; font-size:16px; font-weight:600; }
+  .bar-qty { color:var(--mut); font-size:14px; font-weight:600; white-space:nowrap; }
+  .bar-track { height:12px; background:var(--fill2); border-radius:6px; overflow:hidden; }
+  .bar-fill { height:100%; border-radius:6px; transition:width .3s ease-out; }
   .badge2 { display:inline-block; border-radius:9px; padding:3px 9px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent); }
   .order .badge2 { display:inline-block; border-radius:9px; padding:3px 9px; font-size:13px; font-weight:600; background:var(--accent-soft); color:var(--accent); }
   .badge.lala { background:rgba(10,132,255,.14); color:#0A84FF; }
@@ -147,6 +163,15 @@
   table { width:100%; border-collapse:collapse; } td { padding:12px 4px; border-bottom:.5px solid var(--sep); font-size:17px; } td.n { text-align:right; font-weight:700; }
   .pgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:6px; }
   .pgrid label { font-size:12px; color:var(--mut); } .pgrid input { padding:10px; min-height:44px; font-size:16px; }
+  /* price summary rows */
+  .add-fruit-row { display:flex; justify-content:flex-end; margin:2px 0 12px; }
+  .add-fruit-row .btn { width:auto; min-width:130px; }
+  .price-row { padding:10px 14px; }
+  .price-row.off { opacity:.55; }
+  .price-line { display:flex; align-items:center; gap:12px; min-height:52px; cursor:pointer; border-radius:12px; }
+  .price-line:active { background:var(--fill2); }
+  .price-name { flex:1; min-width:0; font-size:17px; }
+  .price-line .btn { flex:none; }
 
   /* ---------- tab bar: frosted, floating pills on desktop sidebar ---------- */
   nav { position:fixed; left:0; right:0; bottom:0; z-index:6; display:flex;
@@ -166,9 +191,12 @@
     nav button { flex:none; text-align:left; padding:14px 16px; border-radius:14px; font-size:16px; min-height:48px; }
     nav button .ic { display:inline; margin-right:10px; font-size:20px; }
     nav button.on { background:var(--accent-soft); }
-    main { margin-left:220px; max-width:760px; }
+    main { margin-left:220px; width:calc(100% - 220px); max-width:none; padding-left:36px; padding-right:36px; box-sizing:border-box; }
+    main > .card, main > h3.day { max-width:720px; margin-left:auto; margin-right:auto; }
   }
-  @media (min-width:1280px) { main { max-width:820px; } }
+  @media (min-width:1280px) {
+    main > .card, main > h3.day { max-width:780px; }
+  }
 
   #toast { position:fixed; left:50%; bottom:calc(100px + env(safe-area-inset-bottom)); transform:translateX(-50%);
     background:var(--ink); color:var(--bg); padding:12px 20px; border-radius:24px; font-size:15px; font-weight:500;
@@ -227,6 +255,7 @@ en: {
   sampleWarn:'These are SAMPLE prices. Change them to your real prices, then tap the button.', confirmPrices:'My prices are correct',
   fname:'Fruit (any language — one name is enough)', autoLang:'Customers can type this fruit in English, Malay or 中文 — the AI matches it automatically. No need to list other names.', defUnit:'Default unit', avail:'Available', add:'+ Add fruit',
   remove:'Remove', settings:'Settings', code:'Access code (only if the server needs one)', lang:'Language', saved:'Saved ✓',
+  edit:'Edit', saveEdit:'Save', noPriceYet:'No prices set yet',
   errAuth:'Wrong access code. Check Settings on the Prices tab.', errNoAI:'AI is not set up on the server yet. Use "Fill in manually".',
   errNet:'No connection. Try again, or use "Fill in manually".', errParse:'Could not read that message. Try again, or fill in manually.',
   w_notOnList:function(p){return '"'+p.fruit+'" is not on the price list';},
@@ -267,6 +296,7 @@ ms: {
   sampleWarn:'Ini harga CONTOH. Tukar kepada harga sebenar, kemudian tekan butang.', confirmPrices:'Harga saya betul',
   fname:'Buah (bahasa apa saja — satu nama cukup)', autoLang:'Pelanggan boleh taip dalam English, BM atau 中文 — AI padankan secara automatik. Tak perlu senarai nama lain.', defUnit:'Unit biasa', avail:'Ada stok', add:'+ Tambah buah',
   remove:'Buang', settings:'Tetapan', code:'Kod akses (jika pelayan perlukan)', lang:'Bahasa', saved:'Disimpan ✓',
+  edit:'Edit', saveEdit:'Simpan', noPriceYet:'Belum ada harga',
   errAuth:'Kod akses salah. Semak Tetapan di tab Harga.', errNoAI:'AI belum disediakan di pelayan. Guna "Isi sendiri".',
   errNet:'Tiada sambungan. Cuba lagi, atau guna "Isi sendiri".', errParse:'Tak dapat baca mesej itu. Cuba lagi, atau isi sendiri.',
   w_notOnList:function(p){return '"'+p.fruit+'" tiada dalam senarai harga';},
@@ -307,6 +337,7 @@ zh: {
   sampleWarn:'这些是示例价格。请改成真实价格，然后点按钮。', confirmPrices:'我的价格正确',
   fname:'水果（任何语言 — 一个名字就够）', autoLang:'客户可以用英文、马来文或中文输入 — AI 自动匹配，无需填其他名字。', defUnit:'默认单位', avail:'有货', add:'+ 添加水果',
   remove:'删除', settings:'设置', code:'访问码（服务器需要时填写）', lang:'语言', saved:'已保存 ✓',
+  edit:'编辑', saveEdit:'保存', noPriceYet:'还没设置价格',
   errAuth:'访问码错误。请检查“价格”页的设置。', errNoAI:'服务器还没设置 AI。请用“手动填写”。',
   errNet:'没有网络。请重试，或用“手动填写”。', errParse:'无法识别这条消息。请重试或手动填写。',
   w_notOnList:function(p){return '“'+p.fruit+'”不在价格表里';},
@@ -324,7 +355,7 @@ function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.par
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
 
 var S = {
-  tab: 'chat', draft: null, text: '', error: '', busy: false,
+  tab: 'chat', draft: null, text: '', error: '', busy: false, editPrice: null,
   voice: { recording: false, mediaRecorder: null, error: '', transcribing: false },
   receivedOn: KB.todayKL(), sumDate: KB.todayKL(), replyLang: null,
   orders: load(LS.orders, []),
@@ -425,7 +456,7 @@ function viewReview() {
   if (d.timeAssumed) h += '<div class="warn">' + t('assumedTime') + '</div>';
   if (d.fulfilment === 'we_book_lalamove') {
     h += '<label class="lbl">' + t('phone') + '</label><input type="tel" inputmode="tel" data-f="phone" value="' + esc(d.phone) + '">' +
-      '<label class="lbl">' + t('address') + '</label><textarea style="min-height:80px" data-f="address">' + esc(d.address) + '</textarea>' +
+      '<label class="lbl">' + t('address') + '</label><textarea class="tall" style="min-height:80px" data-f="address">' + esc(d.address) + '</textarea>' +
       '<label class="lbl">' + t('fee') + '</label><input type="number" inputmode="decimal" step="any" data-f="fee" value="' + esc(d.fee == null ? '' : d.fee) + '">';
   }
   h += '</section>';
@@ -500,8 +531,18 @@ function viewSum() {
     '<div class="chips" style="margin-top:8px"><button class="chip" data-act="sumday" data-d="' + today + '">' + t('today') + '</button>' +
     '<button class="chip" data-act="sumday" data-d="' + tmr + '">' + t('tomorrow') + '</button></div></section>';
   if (!s.orders) return h + '<section class="card muted">' + t('nothing') + '</section>';
-  h += '<section class="card"><h2>' + t('prepare') + ' · ' + t('ordersN', s.orders) + '</h2><table>' +
-    s.lines.map(function (l) { return '<tr><td>' + esc(l.fruit) + '</td><td class="n">' + l.qty + ' ' + t('u_' + l.unit) + '</td></tr>'; }).join('') + '</table>' +
+  // bar chart: one bar per fruit+unit, length proportional to the largest quantity
+  var max = 0;
+  s.lines.forEach(function (l) { if (l.qty > max) max = l.qty; });
+  var bars = s.lines.map(function (l, i) {
+    var pct = max > 0 ? Math.max(6, Math.round(l.qty / max * 100)) : 0;
+    var hue = 210 + (i * 47) % 100; // pleasant blue-family variation per row
+    return '<div class="bar-row"><div class="bar-label">' + esc(l.fruit) +
+      '<span class="bar-qty">' + l.qty + ' ' + t('u_' + l.unit) + '</span></div>' +
+      '<div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;background:hsl(' + hue + ' 85% 55%)"></div></div></div>';
+  }).join('');
+  h += '<section class="card"><h2>' + t('prepare') + ' · ' + t('ordersN', s.orders) + '</h2>' +
+    '<div class="bars">' + bars + '</div>' +
     (s.unresolved ? '<div class="warn">' + t('unresolved', s.unresolved) + '</div>' : '') +
     '<div class="grand">' + t('expected') + ': ' + KB.formatRM(s.sales) + (s.incomplete ? ' ' + t('incomplete') : '') + '</div></section>';
   return h;
@@ -511,18 +552,35 @@ function viewPrice() {
   var h = '<section class="card"><h2>' + t('priceTitle') + '</h2><div class="mini">' + t('priceHelp') + '</div>';
   if (!S.priceOk) h += '<div class="warn">' + t('sampleWarn') + '</div><button class="btn primary" data-act="okprices">' + t('confirmPrices') + '</button>';
   h += '</section>';
+  // Add button at the TOP — compact, right-aligned, not a full-width banner
+  h += '<div class="add-fruit-row"><button class="btn small primary" data-act="addfruit">' + t('add') + '</button></div>';
   S.priceList.forEach(function (f, i) {
-    h += '<section class="card"><label class="lbl" style="margin-top:0">' + t('fname') + '</label><input data-p="name" data-i="' + i + '" value="' + esc(f.name) + '">' +
-      '<div class="mini">' + t('autoLang') + '</div>' +
-      '<div class="pgrid">' + KB.UNITS.map(function (u) {
-        return '<div><label>' + t('u_' + u) + '</label><input type="number" inputmode="decimal" step="any" data-p="price" data-u="' + u + '" data-i="' + i + '" value="' + esc((f.prices && f.prices[u] != null) ? f.prices[u] : '') + '"></div>';
-      }).join('') + '</div>' +
-      '<div class="row"><div><label class="lbl">' + t('defUnit') + '</label><select data-p="unit" data-i="' + i + '">' +
-      KB.UNITS.map(function (u) { return '<option value="' + u + '"' + (f.unit === u ? ' selected' : '') + '>' + t('u_' + u) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label class="lbl">' + t('avail') + '</label><select data-p="available" data-i="' + i + '"><option value="1"' + (f.available !== false ? ' selected' : '') + '>✓</option><option value="0"' + (f.available === false ? ' selected' : '') + '>✗</option></select></div></div>' +
-      '<button class="btn small danger" style="margin-top:10px" data-act="rmfruit" data-i="' + i + '">' + t('remove') + '</button></section>';
+    if (S.editPrice === i) {
+      // ---- edit mode: full form with save/cancel ----
+      h += '<section class="card"><label class="lbl" style="margin-top:0">' + t('fname') + '</label><input data-p="name" data-i="' + i + '" value="' + esc(f.name) + '">' +
+        '<div class="mini">' + t('autoLang') + '</div>' +
+        '<div class="pgrid">' + KB.UNITS.map(function (u) {
+          return '<div><label>' + t('u_' + u) + '</label><input type="number" inputmode="decimal" step="any" data-p="price" data-u="' + u + '" data-i="' + i + '" value="' + esc((f.prices && f.prices[u] != null) ? f.prices[u] : '') + '"></div>';
+        }).join('') + '</div>' +
+        '<div class="row"><div><label class="lbl">' + t('defUnit') + '</label><select data-p="unit" data-i="' + i + '">' +
+        KB.UNITS.map(function (u) { return '<option value="' + u + '"' + (f.unit === u ? ' selected' : '') + '>' + t('u_' + u) + '</option>'; }).join('') + '</select></div>' +
+        '<div><label class="lbl">' + t('avail') + '</label><select data-p="available" data-i="' + i + '"><option value="1"' + (f.available !== false ? ' selected' : '') + '>✓</option><option value="0"' + (f.available === false ? ' selected' : '') + '>✗</option></select></div></div>' +
+        '<div class="row" style="margin-top:10px">' +
+        '<button class="btn primary" data-act="savefruit" data-i="' + i + '">✓ ' + t('saveEdit') + '</button>' +
+        '<button class="btn" data-act="canceledit" style="margin-top:0">' + t('cancel') + '</button></div>' +
+        '<button class="btn small danger" style="margin-top:10px" data-act="rmfruit" data-i="' + i + '">' + t('remove') + '</button></section>';
+    } else {
+      // ---- summary row: name + prices on one line, tap Edit to change ----
+      var prices = KB.UNITS.filter(function (u) { return f.prices && f.prices[u] != null; })
+        .map(function (u) { return KB.formatRM(f.prices[u]) + '/' + t('u_' + u); }).join(' · ');
+      h += '<section class="card price-row' + (f.available === false ? ' off' : '') + '">' +
+        '<div class="price-line" role="button" tabindex="0" data-act="editfruit" data-i="' + i + '" aria-label="' + esc(t('edit')) + ' ' + esc(f.name) + '">' +
+        '<div class="price-name"><b>' + esc(f.name) + '</b>' +
+        (f.available === false ? ' <span class="mini">✗ ' + t('avail') + '</span>' : '') +
+        '<div class="mini">' + (prices || t('noPriceYet')) + '</div></div>' +
+        '<button class="btn small" data-act="editfruit" data-i="' + i + '">' + t('edit') + '</button></div></section>';
+    }
   });
-  h += '<button class="btn" data-act="addfruit">' + t('add') + '</button>';
   h += '<section class="card" style="margin-top:12px"><h2>' + t('settings') + '</h2>' +
     '<label class="lbl" style="margin-top:0">' + t('code') + '</label><input type="password" id="code" autocomplete="off" value="' + esc(S.settings.code) + '"></section>';
   return h;
@@ -710,8 +768,7 @@ function viewChat() {
       '<div class="add-row">' +
         '<input id="chatNewName" placeholder="' + esc(t('chatAddPh')) + '" aria-label="' + esc(t('chatAddPh')) + '">' +
         '<button class="btn primary" data-act="newChat">' + '+ ' + t('chatAddBtn') + '</button>' +
-      '</div>' +
-      (rows ? '<div class="chat-list-rows">' + rows + '</div>' : '<p class="mut">' + esc(t('chatNoCustomers')) + '</p>') +
+      '</div>' +      (rows ? '<div class="chat-list-rows">' + rows + '</div>' : '<p class="mut">' + esc(t('chatNoCustomers')) + '</p>') +
       '</section>';
   }
   var msgs = sess.messages.map(function (m) {
@@ -742,10 +799,11 @@ function viewChat() {
     '<div class="chat-log" id="chatLog">' + msgs + '</div>' +
     chips +
     '<div class="composer">' +
-      '<button class="btn icon' + (S.voice.recording ? ' primary' : '') + '" data-act="voice" aria-label="' + esc(S.voice.recording ? t('voiceStop') : t('voiceStart')) + '"' + (S.voice.transcribing ? ' disabled' : '') + '>' +
-      (S.voice.recording ? '⏹' : '🎙') + '</button>' +
-      '<textarea id="chatInput" rows="1" placeholder="' + esc(t('chatPh')) + '" aria-label="' + esc(t('chatPh')) + '">' + esc(S.chat.input || '') + '</textarea>' +
-      '<button class="btn primary" data-act="chatSend" aria-label="' + esc(t('chatSend')) + '"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '…' : t('chatSend')) + '</button></div>' +
+      '<div class="c-cell c-mic"><button class="btn icon' + (S.voice.recording ? ' primary' : '') + '" data-act="voice" aria-label="' + esc(S.voice.recording ? t('voiceStop') : t('voiceStart')) + '"' + (S.voice.transcribing ? ' disabled' : '') + '>' +
+      (S.voice.recording ? '⏹' : '🎙') + '</button></div>' +
+      '<div class="c-cell c-input"><textarea id="chatInput" rows="1" placeholder="' + esc(t('chatPh')) + '" aria-label="' + esc(t('chatPh')) + '">' + esc(S.chat.input || '') + '</textarea></div>' +
+      '<div class="c-cell c-send"><button class="btn primary" data-act="chatSend" aria-label="' + esc(t('chatSend')) + '"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '…' : t('chatSend')) + '</button></div>' +
+    '</div>' +
     (S.voice.error ? '<div class="voice-status">' + esc(S.voice.error) + '</div>' :
       S.voice.recording || S.voice.transcribing ? '<div class="voice-status">' + esc(S.voice.recording ? t('voiceListening') : t('voiceTranscribing')) + '</div>' : '') +
     '</section>';
@@ -904,8 +962,11 @@ document.addEventListener('click', function (e) {
   else if (a === 'del') { if (confirm(t('confirmDel'))) { S.orders = S.orders.filter(function (x) { return x.id !== b.dataset.id; }); store(LS.orders, S.orders); render(); } }
   else if (a === 'sumday') { S.sumDate = b.dataset.d; render(); }
   else if (a === 'okprices') { S.priceOk = true; store(LS.ok, true); render(); }
-  else if (a === 'addfruit') { S.priceList.push({ name: '', aliases: [], unit: 'kg', prices: {}, available: true }); store(LS.prices, S.priceList); render(); }
-  else if (a === 'rmfruit') { S.priceList.splice(i, 1); store(LS.prices, S.priceList); render(); }
+  else if (a === 'addfruit') { S.priceList.push({ name: '', aliases: [], unit: 'kg', prices: {}, available: true }); S.editPrice = S.priceList.length - 1; store(LS.prices, S.priceList); render(); var nm = document.querySelector('[data-p="name"][data-i="' + (S.priceList.length - 1) + '"]'); if (nm) nm.focus(); }
+  else if (a === 'editfruit') { S.editPrice = i; render(); }
+  else if (a === 'canceledit') { S.editPrice = null; render(); }
+  else if (a === 'savefruit') { S.editPrice = null; store(LS.prices, S.priceList); render(); toast(t('saved')); }
+  else if (a === 'rmfruit') { S.priceList.splice(i, 1); if (S.editPrice === i) S.editPrice = null; store(LS.prices, S.priceList); render(); }
 });
 
 document.addEventListener('keydown', function (e) {
