@@ -111,6 +111,12 @@
     transition:transform .2s ease-out; }
   .bubble.me { background:#34C759; color:#fff; border-bottom-right-radius:6px; }
   .bubble.ai { background:var(--fill); color:var(--ink); border-bottom-left-radius:6px; }
+  /* typing indicator (ChatGPT-style three dots) */
+  .bubble.typing { display:flex; gap:5px; align-items:center; padding:14px 16px; }
+  .tdot { width:8px; height:8px; border-radius:50%; background:var(--mut); animation:tb 1.2s infinite ease-in-out; }
+  .tdot:nth-child(2) { animation-delay:.2s; }
+  .tdot:nth-child(3) { animation-delay:.4s; }
+  @keyframes tb { 0%,60%,100% { opacity:.3; transform:translateY(0); } 30% { opacity:1; transform:translateY(-4px); } }
   .chat-item { display:flex; gap:12px; align-items:center; padding:12px 8px; border-radius:14px; cursor:pointer;
     transition:background .2s ease-out; min-height:60px; }
   .chat-item:hover, .chat-item:active { background:var(--fill2); }
@@ -158,6 +164,13 @@
   .order .line-name { font-weight:600; flex:1; min-width:0; }
   .order .line-qty { color:var(--ink2); font-size:15px; white-space:nowrap; }
   .order .line-total { font-weight:700; min-width:76px; text-align:right; white-space:nowrap; }
+  /* customer order status steps */
+  .steps { display:flex; gap:4px; margin-top:12px; }
+  .step { flex:1; text-align:center; }
+  .dot { width:14px; height:14px; border-radius:50%; background:var(--fill); margin:0 auto 4px; border:2px solid var(--sep); }
+  .dot.on { background:var(--green); border-color:var(--green); }
+  .steplbl { font-size:11px; color:var(--mut); }
+  .step.on .steplbl { color:var(--ink); font-weight:600; }
   .order ul { margin:10px 0; padding-left:20px; } .order li { margin:3px 0; }
   .acts { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   table { width:100%; border-collapse:collapse; } td { padding:12px 4px; border-bottom:.5px solid var(--sep); font-size:17px; } td.n { text-align:right; font-weight:700; }
@@ -209,6 +222,7 @@
 <body>
 <header>
   <h1>🍎 Kira Buah</h1>
+  <div id="roleBadge"></div>
 </header>
 <main id="app"></main>
 <nav id="nav"></nav>
@@ -226,13 +240,18 @@ var OS = window.OrderState;
 var T = {
 en: {
   tabChat:'Chats', tabList:'Orders', tabSum:'Summary', tabPrice:'Prices',
+  whoTitle:'Welcome 👋', whoPh:'Your name (e.g. Ali)', whoBtn:'Start', whoHelp:'Who are you? Pick your name to chat and order.',
+  pickWho:'Pick your name', noCustomersYet:'No customers registered yet. Ask the seller for access.',
+  adminLink:'Seller? Open admin', adminTitle:'Seller login', adminCode:'Access code', adminEnter:'Enter', wrongCode:'Wrong code',
+  backToCustomer:'← Customer view', adminBadge:'Seller view', myOrders:'My orders', statusNew:'Order received', statusPacked:'Packing', statusDone:'Ready / delivered',
+  custPaid:'Paid ✓', custUnpaid:'Not paid yet', myTotal:'Total',
   chatTitle:'Chats', chatNewCustomer:'New customer', chatCustomerPh:'Customer name', chatEmpty:'This is a new chat. Type a message like the customer would on WhatsApp. The AI replies and asks when unclear.',
   chatAddPh:'Customer name (e.g. Ali Bukit Jalil)', chatAddBtn:'Start chat', chatNoCustomers:'No chats yet. Add a customer above.',
   chatBack:'← Chats', chatDelete:'Delete chat', chatConfirmDel:'Delete this chat and its messages?',
   chatPh:'Type the customer message…', chatSend:'Send', chatLooksGood:'✓ All clear — tap ✓ to save the order.', chatConfirmBtn:'Save order', chatSaved:'✓ Order saved. Habits remembered for next time.',
   chatSavedToast:'Order saved ✓', chatSavedDetail:'Check the Orders tab to review it.',
   chatFallback:'Got it 👍', chatNeedInfo:'Almost there! I still need:',
-  chatEmptyShort:'Tap to start chatting', chatOpenAria:'Open chat with', chatNeedsReply:'Waiting for reply',
+  chatEmptyShort:'Tap to start chatting', chatOpenAria:'Open chat with', chatNeedsReply:'Waiting for reply', aiThinking:'AI is thinking…',
   pasteTitle:'Paste customer message', pastePh:'Paste the WhatsApp message here…', voiceStart:'Record voice', voiceStop:'Stop recording', voiceListening:'Listening… speak now', voiceUnsupported:'Voice input is not supported in this browser. You can use your keyboard mic instead.', voiceError:'Could not access the microphone. Check browser permission and try again.', voiceTranscribing:'Transcribing your recording…', errNoSTT:'Speech-to-text is not configured yet. Ask the admin to set WHISPER_API_URL.', errSTT:'Could not transcribe the recording. Try again or type the message instead.',
   recv:'Message received on', go:'Read order', going:'Reading…', manual:'Fill in manually',
   samples:'Try a sample message', review:'Check the order', original:'Original message',
@@ -267,13 +286,18 @@ en: {
 },
 ms: {
   tabChat:'Chat', tabList:'Pesanan', tabSum:'Ringkasan', tabPrice:'Harga',
+  whoTitle:'Selamat datang 👋', whoPh:'Nama anda (cth: Ali)', whoBtn:'Mula', whoHelp:'Siapa anda? Pilih nama anda untuk chat dan order.',
+  pickWho:'Pilih nama anda', noCustomersYet:'Belum ada pelanggan berdaftar. Minta penjual untuk akses.',
+  adminLink:'Penjual? Buka admin', adminTitle:'Log masuk penjual', adminCode:'Kod akses', adminEnter:'Masuk', wrongCode:'Kod salah',
+  backToCustomer:'← Paparan pelanggan', adminBadge:'Paparan penjual', myOrders:'Pesanan saya', statusNew:'Pesanan diterima', statusPacked:'Sedang pack', statusDone:'Sedia / dihantar',
+  custPaid:'Dah bayar ✓', custUnpaid:'Belum bayar', myTotal:'Jumlah',
   chatTitle:'Chat', chatNewCustomer:'Pelanggan baru', chatCustomerPh:'Nama pelanggan', chatEmpty:'Chat baru. Taip mesej macam pelanggan di WhatsApp. AI akan balas dan bertanya jika tak jelas.',
   chatAddPh:'Nama pelanggan (cth: Ali Bukit Jalil)', chatAddBtn:'Mula chat', chatNoCustomers:'Belum ada chat. Tambah pelanggan di atas.',
   chatBack:'← Chat', chatDelete:'Padam chat', chatConfirmDel:'Padam chat ini dan semua mesej?',
   chatPh:'Taip mesej pelanggan…', chatSend:'Hantar', chatLooksGood:'✓ Semua jelas — tekan ✓ untuk simpan pesanan.', chatConfirmBtn:'Simpan pesanan', chatSaved:'✓ Pesanan disimpan. Tabiat pelanggan diingat untuk lain kali.',
   chatSavedToast:'Pesanan disimpan ✓', chatSavedDetail:'Semak tab Pesanan untuk semak.',
   chatFallback:'Baik 👍', chatNeedInfo:'Hampir siap! Masih perlukan:',
-  chatEmptyShort:'Tekan untuk mula chat', chatOpenAria:'Buka chat dengan', chatNeedsReply:'Menunggu balasan',
+  chatEmptyShort:'Tekan untuk mula chat', chatOpenAria:'Buka chat dengan', chatNeedsReply:'Menunggu balasan', aiThinking:'AI sedang berfikir…',
   pasteTitle:'Tampal mesej pelanggan', pastePh:'Tampal mesej WhatsApp di sini…', voiceStart:'Rakam suara', voiceStop:'Berhenti rakam', voiceListening:'Sedang dengar… sila bercakap', voiceUnsupported:'Input suara tidak disokong dalam pelayar ini. Guna mikrofon papan kekunci.', voiceError:'Tak dapat akses mikrofon. Semak kebenaran pelayar dan cuba lagi.', voiceTranscribing:'Menukar rakaman kepada teks…', errNoSTT:'Perkhidmatan suara-ke-teks belum dikonfigurasi. Minta admin tetapkan WHISPER_API_URL.', errSTT:'Tidak dapat menukar rakaman kepada teks. Cuba lagi atau taip mesej.',
   recv:'Mesej diterima pada', go:'Baca pesanan', going:'Sedang baca…', manual:'Isi sendiri',
   samples:'Cuba contoh mesej', review:'Semak pesanan', original:'Mesej asal',
@@ -308,13 +332,18 @@ ms: {
 },
 zh: {
   tabChat:'聊天', tabList:'订单', tabSum:'汇总', tabPrice:'价格',
+  whoTitle:'欢迎 👋', whoPh:'你的名字（例如：Ali）', whoBtn:'开始', whoHelp:'你是谁？选择你的名字来聊天和下单。',
+  pickWho:'选择你的名字', noCustomersYet:'还没有注册的客户。请向卖家要权限。',
+  adminLink:'卖家？进入管理', adminTitle:'卖家登录', adminCode:'访问码', adminEnter:'进入', wrongCode:'访问码错误',
+  backToCustomer:'← 客户界面', adminBadge:'卖家界面', myOrders:'我的订单', statusNew:'已接单', statusPacked:'打包中', statusDone:'可取/已送',
+  custPaid:'已付款 ✓', custUnpaid:'未付款', myTotal:'总额',
   chatTitle:'聊天', chatNewCustomer:'新客户', chatCustomerPh:'客户名字', chatEmpty:'新对话。像客户在 WhatsApp 一样输入消息。AI 会回复，不明确时会提问。',
   chatAddPh:'客户名字（例如：Ali Bukit Jalil）', chatAddBtn:'开始聊天', chatNoCustomers:'还没有聊天。在上面添加客户。',
   chatBack:'← 聊天', chatDelete:'删除聊天', chatConfirmDel:'删除这个聊天和所有消息？',
   chatPh:'输入客户消息…', chatSend:'发送', chatLooksGood:'✓ 一切明确 — 点 ✓ 保存订单。', chatConfirmBtn:'保存订单', chatSaved:'✓ 订单已保存。客户习惯已记住。',
   chatSavedToast:'订单已保存 ✓', chatSavedDetail:'到“订单”页查看。',
   chatFallback:'收到 👍', chatNeedInfo:'快好了！还需要：',
-  chatEmptyShort:'点按开始聊天', chatOpenAria:'打开聊天：', chatNeedsReply:'等待回复',
+  chatEmptyShort:'点按开始聊天', chatOpenAria:'打开聊天：', chatNeedsReply:'等待回复', aiThinking:'AI 正在思考…',
   pasteTitle:'粘贴客户消息', pastePh:'在这里粘贴 WhatsApp 消息…', voiceStart:'录音输入', voiceStop:'停止录音', voiceListening:'正在聆听…请说话', voiceUnsupported:'此浏览器不支持语音输入。您可以使用键盘麦克风。', voiceError:'无法使用麦克风。请检查浏览器权限后重试。', voiceTranscribing:'正在将录音转换为文字…', errNoSTT:'语音转文字尚未配置。请管理员设置 WHISPER_API_URL。', errSTT:'无法转换录音。请重试或改用打字输入。',
   recv:'收到消息的日期', go:'识别订单', going:'识别中…', manual:'手动填写',
   samples:'试试范例消息', review:'检查订单', original:'原始消息',
@@ -350,11 +379,14 @@ zh: {
 };
 
 /* ---------------- state + storage ---------------- */
-var LS = { orders:'kb_orders', prices:'kb_prices', ok:'kb_prices_ok', settings:'kb_settings', habits:'kb_habits', chats:'kb_chats' };
+var LS = { orders:'kb_orders', prices:'kb_prices', ok:'kb_prices_ok', settings:'kb_settings', habits:'kb_habits', chats:'kb_chats', customers:'kb_customers', role:'kb_role', who:'kb_who' };
 function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage may be blocked */ } }
 
 var S = {
+  role: load(LS.role, null),           // 'admin' | 'customer' | null (ask on first open)
+  who: load(LS.who, ''),               // customer's own name when role === 'customer'
+  customerMode: load(LS.customers, []), // list of customer names the seller added
   tab: 'chat', draft: null, text: '', error: '', busy: false, editPrice: null,
   voice: { recording: false, mediaRecorder: null, error: '', transcribing: false },
   receivedOn: KB.todayKL(), sumDate: KB.todayKL(), replyLang: null,
@@ -587,15 +619,133 @@ function viewPrice() {
 }
 
 /* ---------------- chrome + render ---------------- */
+/* ---------------- role gate: customer picks name, seller enters code ---------------- */
+function isCustomer() { return S.role === 'customer'; }
+function isAdmin() { return S.role === 'admin'; }
+
+function viewWho() {
+  // first screen: pick your name (or ask seller), or seller login
+  var list = S.customerMode || [];
+  var rows = list.map(function (n) {
+    return '<div class="chat-item" role="button" tabindex="0" data-act="pickWho" data-n="' + esc(n) + '">' +
+      '<div class="avatar">' + esc(n.charAt(0).toUpperCase()) + '</div>' +
+      '<div class="chat-item-body"><div class="chat-item-top"><b>' + esc(n) + '</b></div>' +
+      '<div class="chat-item-last">' + esc(t('chatEmptyShort')) + '</div></div></div>';
+  }).join('');
+  return '<section class="card"><h2>' + t('whoTitle') + '</h2><div class="mini">' + t('whoHelp') + '</div>' +
+    (rows ? '<div class="chat-list-rows">' + rows + '</div>' : '<p class="mut">' + esc(t('noCustomersYet')) + '</p>') +
+    '<div class="add-row"><input id="newWho" placeholder="' + esc(t('whoPh')) + '" aria-label="' + esc(t('whoPh')) + '">' +
+    '<button class="btn primary" data-act="newWho">' + t('whoBtn') + '</button></div>' +
+    '</section>' +
+    '<p class="mut" style="text-align:center"><a href="#" data-act="adminGate" style="color:var(--accent)">' + t('adminLink') + '</a></p>';
+}
+
+function viewAdminGate() {
+  return '<section class="card"><h2>' + t('adminTitle') + '</h2>' +
+    '<label class="lbl">' + t('adminCode') + '</label>' +
+    '<input type="password" id="adminCode" autocomplete="off">' +
+    (S.error ? '<div class="err">' + esc(S.error) + '</div>' : '') +
+    '<button class="btn primary" data-act="adminLogin">' + t('adminEnter') + '</button>' +
+    '</section><p class="mut" style="text-align:center"><a href="#" data-act="backToWho" style="color:var(--accent)">' + t('backToCustomer') + '</a></p>';
+}
+
+/* Customer view: own chat + own order statuses */
+function viewCustomer() {
+  var me = S.who;
+  var sessId = normName(me);
+  var sess = S.chat.sessions[sessId];
+  if (!sess) {
+    sess = chatNewSession(me);
+  }
+  if (S.tab === 'chat') return viewCustomerChat(sess);
+  // "My orders" tab: statuses of MY orders
+  var mine = S.orders.filter(function (o) { return normName(o.customer) === sessId; })
+    .sort(function (a, b) { return (b.createdAt || '').localeCompare(a.createdAt || ''); });
+  var STEPS = { new: 1, packed: 2, done: 3 };
+  var rows = mine.map(function (o) {
+    var step = STEPS[o.status] || 1;
+    var bar = '<div class="steps">' +
+      [1, 2, 3].map(function (n) {
+        return '<div class="step' + (n <= step ? ' on' : '') + '">' +
+          '<div class="dot' + (n <= step ? ' on' : '') + '"></div>' +
+          '<div class="steplbl">' + t(n === 1 ? 'statusNew' : n === 2 ? 'statusPacked' : 'statusDone') + '</div></div>';
+      }).join('') + '</div>';
+    var items = o.items.map(function (it) {
+      var left = it.ordered_by === 'money'
+        ? (it.amount_rm != null ? KB.formatRM(it.amount_rm) : '? RM')
+        : esc(it.qty == null ? '?' : it.qty) + ' ' + t('u_' + (it.unit || 'unclear'));
+      return '<div class="line"><span class="line-name">' + esc(it.fruit) + '</span><span class="line-qty">' + left + '</span></div>';
+    }).join('');
+    return '<div class="card order"><div class="top"><div><div class="who">' + esc(o.date) + (o.time ? ' · ' + esc(o.time) : '') + '</div></div>' +
+      '<div><b>' + KB.formatRM(o.total) + '</b><div class="mini">' + (o.paid ? t('custPaid') : t('custUnpaid')) + '</div></div></div>' +
+      '<div class="lines">' + items + '</div>' + bar + '</div>';
+  }).join('');
+  var h = '<section class="card"><h2>' + t('myOrders') + '</h2>' +
+    (rows || '<p class="mut">' + esc(t('noOrders')) + '</p>') + '</section>' +
+    '<p class="mut" style="text-align:center"><a href="#" data-act="switchWho" style="color:var(--accent)">' + esc(t('pickWho')) + '</a></p>';
+  return h;
+}
+
+function chatTypingHtml(sess) {
+  return sess.thinking ? '<div class="chat-row ai"><div class="bubble typing" aria-label="' + esc(t('aiThinking')) + '"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div></div>' : '';
+}
+
+function viewCustomerChat(sess) {
+  var msgs = sess.messages.map(function (m) {
+    var mine = m.role === 'customer';
+    return '<div class="chat-row ' + (mine ? 'me' : 'ai') + '"><div class="bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div></div>';
+  }).join('') + chatTypingHtml(sess) || '<p class="mut">' + esc(t('chatEmpty')) + '</p>';
+  var pend = sess.pending;
+  var units = ['kg', 'pcs', 'carton', 'small_box'];
+  var fruitNames = S.priceList.map(function (f) { return f.name; });
+  var chips = '';
+  if (pend && pend.questions.length) {
+    chips = pend.questions.map(function (q) {
+      var opts = fruitNames.filter(function (n) { return q.indexOf(n.split(' ')[0]) >= 0; }).slice(0, 4);
+      var list = opts.length ? opts : units.map(function (u) { return t('u_' + u); });
+      return '<div class="chips">' + list.map(function (v) {
+        return '<button class="chip" data-act="chatUnit" data-u="' + esc(v) + '">' + esc(v) + '</button>';
+      }).join('') + '</div>';
+    }).join('');
+  } else if (pend && pend.parsed.items.length) {
+    chips = '<div class="chips"><button class="chip primary" data-act="chatConfirm">✓ ' + esc(t('chatConfirmBtn')) + '</button></div>';
+  }
+  return '<section class="card chat-open">' +
+    '<div class="chat-head"><div class="avatar" aria-hidden="true">' + esc(sess.name.charAt(0).toUpperCase()) + '</div>' +
+    '<b class="chat-head-name">' + esc(sess.name) + '</b></div>' +
+    '<div class="chat-log" id="chatLog">' + msgs + '</div>' +
+    chips +
+    '<div class="composer">' +
+      '<div class="c-cell c-mic"><button class="btn icon' + (S.voice.recording ? ' primary' : '') + '" data-act="voice" aria-label="' + esc(S.voice.recording ? t('voiceStop') : t('voiceStart')) + '"' + (S.voice.transcribing ? ' disabled' : '') + '>' +
+      (S.voice.recording ? '⏹' : '🎙') + '</button></div>' +
+      '<div class="c-cell c-input"><textarea id="chatInput" rows="1" placeholder="' + esc(t('chatPh')) + '" aria-label="' + esc(t('chatPh')) + '">' + esc(S.chat.input || '') + '</textarea></div>' +
+      '<div class="c-cell c-send"><button class="btn primary" data-act="chatSend" aria-label="' + esc(t('chatSend')) + '"' + (S.busy ? ' disabled' : '') + '>' + (S.busy ? '…' : t('chatSend')) + '</button></div>' +
+    '</div>' +
+    (S.voice.error ? '<div class="voice-status">' + esc(S.voice.error) + '</div>' :
+      S.voice.recording || S.voice.transcribing ? '<div class="voice-status">' + esc(S.voice.recording ? t('voiceListening') : t('voiceTranscribing')) + '</div>' : '') +
+    '</section>';
+}
+
 function renderChrome() {
   document.documentElement.lang = S.settings.lang === 'zh' ? 'zh' : S.settings.lang;
-  var tabs = [['chat', '💬', 'tabChat'], ['list', '📋', 'tabList'], ['sum', '🧮', 'tabSum'], ['price', '🏷️', 'tabPrice']];
+  var tabs;
+  if (isAdmin()) {
+    tabs = [['chat', '💬', 'tabChat'], ['list', '📋', 'tabList'], ['sum', '🧮', 'tabSum'], ['price', '🏷️', 'tabPrice']];
+  } else {
+    tabs = [['chat', '💬', 'tabChat'], ['list', '📦', 'myOrders']];
+  }
   $('nav').innerHTML = tabs.map(function (x) {
     return '<button data-act="tab" data-tab="' + x[0] + '" aria-label="' + esc(t(x[2])) + '" class="' + (S.tab === x[0] ? 'on' : '') + '"><span class="ic" aria-hidden="true">' + x[1] + '</span>' + t(x[2]) + '</button>';
   }).join('');
+  // admin badge + switch link
+  var badge = $('roleBadge');
+  if (badge) badge.innerHTML = isAdmin() ? '<span class="badge2">' + t('adminBadge') + '</span> <a href="#" data-act="exitAdmin" style="color:var(--accent);font-size:13px">' + t('backToCustomer') + '</a>' : '';
 }
 function render() {
-  var h = S.tab === 'chat' ? viewChat()
+  var h;
+  if (!S.role) h = S.tab === 'adminGate' ? viewAdminGate() : viewWho();
+  else if (isCustomer()) h = S.tab === 'chat' ? viewCustomerChat(chatOpenSession() || chatNewSession(S.who)) : viewCustomer();
+  else h = S.tab === 'chat' ? viewChat()
     : S.tab === 'list' ? viewList() : S.tab === 'sum' ? viewSum() : viewPrice();
   $('app').innerHTML = h;
   renderChrome();
@@ -647,12 +797,19 @@ function chatSummaryLine(parsed) {
   }).join(', ');
 }
 
-// One parse round-trip for a session. Sends conversation history + the structured
-// order state; merges the AI's answer into the state in code so nothing is lost.
+// One parse round-trip for a session. ChatGPT-style: the customer's message
+// appears INSTANTLY with a typing indicator, then the AI reply replaces it.
 function chatParse(sess, rawMessage) {
-  S.busy = true; render();
   if (!sess.orderState) sess.orderState = OS.emptyOrderState(sess.name);
-  var history = sess.messages.slice(-12).map(function (m) { return { role: m.role, text: m.text }; });
+  // 1. show the message immediately + typing indicator (before any network work)
+  chatPush(sess, 'customer', rawMessage);
+  sess.thinking = true;
+  S.chat.input = '';
+  S.busy = true;
+  render();
+  scrollChatLog();
+  // 2. ask the AI in the background
+  var history = sess.messages.slice(0, -1).slice(-12).map(function (m) { return { role: m.role, text: m.text }; });
   return fetch('/api/parse', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-access-code': S.settings.code || '' },
@@ -665,7 +822,6 @@ function chatParse(sess, rawMessage) {
     return r.json();
   }).then(function (j) {
     var parsed = KB.normalizeParsed(j.parsed);
-    chatPush(sess, 'customer', rawMessage);
     // deterministic merge: the state never resets, answers accumulate
     OS.mergeOrderState(sess.orderState, parsed);
     var aiParsed = stateToParsed(sess.orderState, parsed);
@@ -686,7 +842,17 @@ function chatParse(sess, rawMessage) {
   }).catch(function (e) {
     chatPush(sess, 'ai', t(e && e.kind ? e.kind : 'errNet'));
     chatStore(sess);
-  }).then(function () { S.busy = false; render(); });
+  }).then(function () {
+    sess.thinking = false;
+    S.busy = false;
+    render();
+    scrollChatLog();
+  });
+}
+
+function scrollChatLog() {
+  var log = $('chatLog');
+  if (log) log.scrollTop = log.scrollHeight;
 }
 
 // Builds the "current best" parsed object from the merged state (so the review
@@ -714,7 +880,6 @@ function chatSend() {
   var sess = chatOpenSession();
   var text = (S.chat.input || '').trim();
   if (!sess || !text || S.busy) return;
-  S.chat.input = '';
   chatParse(sess, text);
 }
 
@@ -774,7 +939,7 @@ function viewChat() {
   var msgs = sess.messages.map(function (m) {
     var mine = m.role === 'customer';
     return '<div class="chat-row ' + (mine ? 'me' : 'ai') + '"><div class="bubble">' + esc(m.text).replace(/\n/g, '<br>') + '</div></div>';
-  }).join('') || '<p class="mut">' + esc(t('chatEmpty')) + '</p>';
+  }).join('') + chatTypingHtml(sess) || '<p class="mut">' + esc(t('chatEmpty')) + '</p>';
   var pend = sess.pending;
   var units = ['kg', 'pcs', 'carton', 'small_box'];
   var fruitNames = S.priceList.map(function (f) { return f.name; });
@@ -944,6 +1109,19 @@ document.addEventListener('click', function (e) {
   else if (a === 'openChat') { S.chat.openId = b.dataset.id; S.chat.input = ''; render(); var inp2 = $('chatInput'); if (inp2) inp2.focus(); }
   else if (a === 'closeChat') { S.chat.openId = null; render(); }
   else if (a === 'delChat') { if (confirm(t('chatConfirmDel'))) { delete S.chat.sessions[S.chat.openId]; S.chat.openId = null; store(LS.chats, S.chat.sessions); render(); } }
+  else if (a === 'pickWho') { S.who = b.dataset.n; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); render(); }
+  else if (a === 'newWho') { var wn = ($('newWho') && $('newWho').value || '').trim(); if (!wn) return; if ((S.customerMode || []).indexOf(wn) < 0) { S.customerMode.push(wn); store(LS.customers, S.customerMode); } S.who = wn; S.role = 'customer'; S.tab = 'chat'; store(LS.role, 'customer'); store(LS.who, S.who); chatNewSession(wn); render(); }
+  else if (a === 'adminGate') { S.tab = 'adminGate'; S.error = ''; render(); }
+  else if (a === 'backToWho') { S.tab = 'chat'; S.error = ''; S.role = null; store(LS.role, null); render(); }
+  else if (a === 'adminLogin') {
+    var want = S.settings.code || '';
+    var got = ($('adminCode') && $('adminCode').value || '').trim();
+    // seller mode with no code set is allowed on a trusted device (first-time setup)
+    if (!want || got === want) { S.role = 'admin'; S.tab = 'chat'; S.error = ''; store(LS.role, 'admin'); render(); }
+    else { S.error = t('wrongCode'); render(); }
+  }
+  else if (a === 'exitAdmin') { S.role = null; S.tab = 'chat'; store(LS.role, null); render(); }
+  else if (a === 'switchWho') { S.role = null; S.tab = 'chat'; store(LS.role, null); render(); }
   else if (a === 'chatSend') chatSend();
   else if (a === 'chatUnit') chatAnswer(b.dataset.u);
   else if (a === 'chatConfirm') chatConfirm();
@@ -973,6 +1151,8 @@ document.addEventListener('keydown', function (e) {
   var el = e.target;
   if (el && el.id === 'chatInput' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); chatSend(); }
   if (el && el.id === 'chatNewName' && e.key === 'Enter') { e.preventDefault(); var b = document.querySelector('[data-act="newChat"]'); if (b) b.click(); }
+  if (el && el.id === 'newWho' && e.key === 'Enter') { e.preventDefault(); var b2 = document.querySelector('[data-act="newWho"]'); if (b2) b2.click(); }
+  if (el && el.id === 'adminCode' && e.key === 'Enter') { e.preventDefault(); var b3 = document.querySelector('[data-act="adminLogin"]'); if (b3) b3.click(); }
 });
 
 document.addEventListener('input', function (e) {

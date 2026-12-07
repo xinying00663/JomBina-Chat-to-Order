@@ -6,66 +6,82 @@ Built for one real seller: a fruit wholesaler in Malaysia.
 **Who it's for:** my dad, who sells fruit and gets orders by WhatsApp text, lists and voice notes.
 
 ## What it does
-- **Chats tab**: add customers and chat WhatsApp-style — type what the customer would say, the AI reads it, asks "carton or pcs?" when unclear, and you answer right in the chat. Orders saved from a chat remember that customer's units (carton vs kg etc.) for next time.
-- Voice notes: 🎙 record straight into the chat, transcribed to text (Whisper-compatible).
-- Code, not the AI, does the maths: `RM50 orange` becomes kg using today's price list, weekday names (Jumaat, 星期五) become real dates, totals and delivery fee are added up.
-- Review card: nothing is saved until the seller confirms. Unclear things (e.g. "kotak" = carton or small box?) are flagged, never guessed.
-- Order list grouped by day, paid / packed / done, **Copy for Lalamove** button.
-- Summary: how much of each fruit to prepare for a day.
-- Price questions ("harga apple hijau berapa?") get a ready reply in BM / English / 中文 to copy back into WhatsApp.
+
+### 💬 Chats tab (main screen)
+- WhatsApp-style chat list — **add a customer by name**, each customer gets their own chat with avatar, last-message preview and a "?" badge when the AI is waiting for an answer.
+- Chat like the customer would: the AI reads the message, extracts the order, and asks questions **only for what is genuinely missing** — all missing questions together in one message, never one-per-turn, never re-asking something already answered.
+- **Voice notes**: 🎙 record straight into the chat composer; the recording is transcribed to text (Whisper-compatible speech-to-text, works with Malay / English / 中文) and sent like a normal message.
+- When everything is clear, tap **✓ Save order** — the order goes to the Orders tab and the customer's habits are remembered.
+- The AI does the *reading* only: dates, ringgit-to-kg maths and totals are computed in code, never by the AI. Nothing is saved until the seller confirms.
+
+### 🧠 How the AI "remembers"
+- **Conversation memory**: the last ~12 turns are sent with every message, so short follow-ups ("green", "ringgit", "esok") resolve in context — the full order is carried forward and answered questions are never re-asked.
+- **Order state tracker** (code, not AI — `order-state.js`, shared by app and tests): a structured state per chat (`customer_name`, `phone`, `fruits[]` with name/qty/unit/amount, `delivery_locations`, `fulfilment`, `pickup_day/time`). After every AI round the new info is merged **in code**: corrections overwrite ("change the red apples to 3kg"), additions append, nothing resets until the order is saved.
+- **Missing-information tracker** (`missingInfo`): checks what is still genuinely needed (qty? unit? fulfilment? day/time?) and the chat asks all of it in one natural message.
+- **Customer habit memory**: every saved order records which unit each customer used per fruit. Next time "2 apple" from a customer who always buys cartons is understood as cartons — still flagged for confirmation, never silently guessed. Stored in `localStorage` (`kb_habits`).
+- **Varieties are separate products**: "red apple" and "green apple" are two items; a generic "apple RM10" with several varieties on the price list triggers "Which apple?" — the answer renames the item, no duplicates.
+- **Money vs quantity orders**: "apple RM10" is a complete order (no unit questions, amount is enough); "2kg apple" needs a unit if unclear. Displayed accordingly: RM items show the amount, quantity items show qty + unit.
+
+### 📋 Orders tab
+- Orders grouped by day (Today / Tomorrow), each card shows customer, time, fulfilment badge (self pickup / Lalamove), a clean item list (name · qty+unit · line total) and the grand total.
+- Paid ✓ toggle, New → Packed → Done status, **Copy for Lalamove** button with everything the driver needs.
+
+### 🧮 Summary tab
+- "How much of each fruit to prepare for the day" — all orders for the selected date combined, shown as a **bar chart**: the longest bar is the fruit you need most of. Expected sales total at the bottom.
+
+### 🏷️ Prices tab
+- One name per fruit (any language — the AI matches "青苹果", "epal hijau", "green apple" automatically; no alias lists to fill).
+- Each fruit shows as a compact row (name + prices); tap **Edit** to open the full form (prices per kg/pcs/carton/small box, default unit, available), **Save** to apply.
+- "+ Add fruit" at the top. Prices are SAMPLES until you tap "My prices are correct".
+- Price questions ("berapa apple hijau?") get a ready-to-copy reply — language auto-detected from the message (中文字 → 中文, harga/berapa → BM, else English).
+
+### Design
+Apple iOS design language: SF Pro system font, #007AFF accent, frosted-glass top bar and tab bar, large title, pill buttons, press states, light + dark mode (`prefers-color-scheme`). Mobile-first with a bottom tab bar; ≥768px switches to a left sidebar. WCAG-AA contrast, aria-labels, visible focus states.
 
 ## Not built (honest list)
-- No WhatsApp integration. The seller copies a message and pastes it in.
-- Voice input: tap **Record voice** on the New tab to record speech; the recording is transcribed (Whisper-compatible speech-to-text, works with Malay / English / 中文) into the message box, then review it before reading the order. Works in any browser with a microphone.
-- Orders are stored in the phone's browser (localStorage), so they live on one device only.
+- No WhatsApp/Telegram integration — the seller types what the customer said (or records a voice note).
+- Orders, chats, habits and price lists live in the browser's `localStorage` — one device only.
+- Speech-to-text needs a Whisper-compatible API key (see Deploy).
+
+## Run locally
+```
+node scripts/dev.js               # start at http://localhost:3000 (reads .env, no login needed)
+```
+Keys go in a `.env` file (git-ignored):
+```
+ANTHROPIC_BASE_URL=...            # e.g. https://api.ilmu.ai/anthropic
+ANTHROPIC_API_KEY=...
+ANTHROPIC_MODEL=...
+WHISPER_API_URL=https://api.groq.com/openai/v1/audio/transcriptions   # free tier works
+WHISPER_API_KEY=...
+WHISPER_MODEL=whisper-large-v3
+```
 
 ## Deploy (Vercel, about 10 minutes)
 1. Push this folder to a GitHub repo, then import it at vercel.com (framework: **Other**, no build command).
-2. In Project > Settings > Environment Variables add:
+2. In Project > Settings > Environment Variables add the same keys as `.env`:
    - `ACCESS_CODE` = any short code (stops strangers using your AI credit)
    - AI, pick ONE:
      - ILMUcode / any OpenAI-compatible API: `AI_API_URL`, `AI_API_KEY`, `AI_MODEL`
      - or Anthropic: `ANTHROPIC_API_KEY` (optional `ANTHROPIC_MODEL`)
-   - Voice transcription, optional: `WHISPER_API_URL` (e.g. `https://api.openai.com/v1/audio/transcriptions`), optional `WHISPER_API_KEY` (defaults to `AI_API_KEY`) and `WHISPER_MODEL` (default `whisper-1`)
+   - Voice transcription, optional: `WHISPER_API_URL` (e.g. Groq free tier `https://api.groq.com/openai/v1/audio/transcriptions`), optional `WHISPER_API_KEY` (defaults to `AI_API_KEY`) and `WHISPER_MODEL` (default `whisper-1`)
 3. Redeploy. Open the link on the phone, go to the **Prices** tab, enter the access code, set real prices, tap "My prices are correct".
 4. On the phone: browser menu > Add to Home screen.
 
 ## Develop
 ```
-node test/run.js                  # 42 tests: dates, RM-to-kg, totals, API, speech-to-text, habits
+node test/run.js                  # 49 tests: dates, RM-to-kg, totals, API, speech-to-text, order state, question filter
 node scripts/build-prompt.js      # after editing prompt/system_prompt.txt
-node dev-server.js                # local server at http://localhost:3000 (reads .env, no Vercel login needed)
-npx vercel dev                    # alternative: run with the real Vercel CLI (requires login)
+node scripts/dev.js               # local server at http://localhost:3000
+npx vercel dev                    # alternative: real Vercel CLI (requires login)
 ```
 
-## Customer habit memory
-Every saved order records which unit each customer used per fruit (carton / pcs / kg).
-Next time that customer sends an ambiguous message like "2 apple", the AI is told
-"green apple: usually carton" and assumes that unit — still flagged for confirmation,
-never silently guessed. Stored in the browser's localStorage (`kb_habits`).
-Chat history per customer is stored too (`kb_chats`), WhatsApp-style.
-
-## Conversation memory
-The chat sends the last ~12 turns of the customer's conversation to the AI, so follow-up
-answers ("green", "ringgit", "esok") resolve in context: the full order is carried forward,
-answered questions are never re-asked, and each answer is applied to the item it clarifies.
-
-## Price replies
-When the customer asks a price ("berapa harga apple hijau?"), the app builds a ready-to-copy
-reply. The language is auto-detected from the customer's message (Chinese characters → 中文,
-Malay keywords like harga/berapa → BM, otherwise English) — no manual language picker.
-
-## Order state tracker (code, not AI)
-Each chat keeps a structured order state (`order-state.js`, shared by app + tests):
-`customer_name`, `phone`, `fruits[]` (name, quantity, unit / amount), `delivery_locations`,
-`fulfilment`, `pickup_day/time`. After every AI round the new info is MERGED in code —
-corrections overwrite ("change to 3kg"), additions append, existing items are never reset.
-A missing-information tracker (`missingInfo`) checks what is still genuinely needed and the
-chat asks ALL missing items together in one message instead of one question per turn.
-
 ## Files
-- `public/index.html` the phone UI (EN / BM / 中文)
+- `public/index.html` the UI (iOS-style, EN / BM / 中文, light + dark)
 - `public/lib.js` dates, price maths, totals, replies (tested)
-- `api/parse.js` the AI call, `prompt/system_prompt.txt` the extraction prompt
-- `api/transcribe.js` mic recording -> speech-to-text (Whisper-compatible)
+- `public/order-state.js` the order-state merge + missing-info tracker (shared with tests)
+- `api/parse.js` the AI call (conversation history + order state), `prompt/system_prompt.txt` the extraction prompt
+- `api/transcribe.js` mic recording → speech-to-text (Whisper-compatible)
+- `scripts/dev.js` local dev server; `scripts/build-prompt.js` prompt compiler
+- `test/run.js` + `test/helpers/order-state.js` the test suite
 - Never commit real customer chats. Keep them in a git-ignored `private/` folder.
